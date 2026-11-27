@@ -61,7 +61,12 @@ test('meet the artists links to six profiles', async ({ page }) => {
 
 test('FAQ switches tabs and expands answers', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('tab', { name: 'Artists' }).click()
+  // A click that lands before hydration does nothing, so retry until the tab is selected.
+  const tab = page.getByRole('tab', { name: 'Artists' })
+  await expect(async () => {
+    await tab.click()
+    await expect(tab).toHaveAttribute('aria-selected', 'true', { timeout: 500 })
+  }).toPass()
   const q = page.getByRole('button', { name: 'Who owns the art I upload?' })
   await expect(q).toHaveAttribute('aria-expanded', 'false')
   await q.click()
