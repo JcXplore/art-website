@@ -7,6 +7,7 @@ import { updateArtwork } from '@/lib/account/actions'
 import type { WatermarkMode } from '@/lib/supabase/types'
 import { artworkFieldsSchema, fieldErrorsOf } from '@/lib/upload/validate'
 import css from '../../../account.module.css'
+import { FieldError } from '@/components/forms/FieldError'
 
 const messages: Record<string, string> = {
   auth: 'You can only edit your own work. Please sign in again and retry.',
@@ -64,11 +65,7 @@ export function EditArtworkForm({
       <fieldset className="upload__fields" disabled={pending}>
         <ArtworkFieldInputs values={values} errors={errors} onChange={(p) => setValues((v) => ({ ...v, ...p }))} />
       </fieldset>
-      {formError && (
-        <p role="alert" className="upload__error">
-          {formError}
-        </p>
-      )}
+      <FieldError alert>{formError}</FieldError>
       <button type="submit" className="btn btn--solid upload__submit" disabled={pending}>
         {pending ? 'Saving…' : 'Save changes'}
       </button>

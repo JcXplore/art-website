@@ -4,6 +4,7 @@ import { useState, type DragEvent } from 'react'
 import { siteConfig } from '@/lib/config'
 import { ACCEPTED_TYPES } from '@/lib/upload/validate'
 import { formatMB } from './messages'
+import { ErrorIcon } from '@/components/forms/FieldError'
 
 /** Drag-and-drop zone plus file picker, with a live preview of the chosen image. */
 export function FileDrop({
@@ -67,8 +68,14 @@ export function FileDrop({
         JPG or PNG, up to {formatMB(siteConfig.uploadMaxBytes)}, at least {siteConfig.uploadMinLongSide} px on the
         longest side.
       </p>
-      <p id="upload-file-error" role="alert" className="upload__error">
-        {error}
+      {/* Always mounted so the live region announces new messages; empty hides it. */}
+      <p id="upload-file-error" role="alert" className="field-error upload__file-error">
+        {error && (
+          <>
+            <ErrorIcon />
+            <span>{error}</span>
+          </>
+        )}
       </p>
     </div>
   )

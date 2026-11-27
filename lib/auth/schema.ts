@@ -2,30 +2,48 @@ import { z } from 'zod'
 
 export const handleRegex = /^[a-z0-9_]{3,30}$/
 
+// Messages name the problem and how to fix it. The same schemas run in the
+// browser (inline validation) and on the server (the source of truth).
+const email = z
+  .string()
+  .trim()
+  .min(1, 'Enter your email address.')
+  .email('That email doesn’t look right — check for a typo.')
+
+const newPassword = z.string().min(1, 'Choose a password.').min(8, 'Use at least 8 characters.')
+
 export const signUpSchema = z.object({
-  email: z.string().trim().email('Enter a valid email address'),
-  password: z.string().min(8, 'Password must be at least 8 characters'),
+  email,
+  password: newPassword,
   handle: z
     .string()
-    .regex(handleRegex, 'Handle must be 3-30 characters: lowercase letters, numbers or underscores'),
-  displayName: z.string().trim().min(1, 'Enter a display name').max(60, 'Display name is too long'),
+    .min(1, 'Choose a handle — it becomes your profile address.')
+    .regex(handleRegex, 'Use 3–30 lowercase letters, numbers or underscores.'),
+  displayName: z
+    .string()
+    .trim()
+    .min(1, 'Enter the name to show on your work.')
+    .max(60, 'Keep it to 60 characters or fewer.'),
 })
 
 export const signInSchema = z.object({
-  email: z.string().trim().email('Enter a valid email address'),
-  password: z.string().min(1, 'Enter your password'),
+  email,
+  password: z.string().min(1, 'Enter your password.'),
 })
 
-export const forgotPasswordSchema = z.object({
-  email: z.string().trim().email('Enter a valid email address'),
-})
+export const forgotPasswordSchema = z.object({ email })
 
 export const resetPasswordSchema = z
   .object({
-    password: z.string().min(8, 'Password must be at least 8 characters'),
-    confirm: z.string(),
+    password: newPassword,
+    confirm: z.string().min(1, 'Type the new password again.'),
   })
-  .refine((v) => v.password === v.confirm, { message: 'The passwords don’t match', path: ['confirm'] })
+  .refine((v) => v.password === v.confirm, { message: 'The passwords don’t match.', path: ['confirm'] })
+
+/** Handles are stored lowercase; accept "Jane_Doe" by normalising before validating. */
+export function normalizeSignUp<T extends { handle?: unknown }>(values: T): T {
+  return typeof values.handle === 'string' ? { ...values, handle: values.handle.trim().toLowerCase() } : values
+}
 
 export type SignUpInput = z.infer<typeof signUpSchema>
 

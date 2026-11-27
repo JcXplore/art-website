@@ -3,8 +3,13 @@
 import { useActionState } from 'react'
 import Link from 'next/link'
 import type { AuthResult } from '@/lib/auth/actions'
+import { normalizeSignUp, signInSchema, signUpSchema } from '@/lib/auth/schema'
+import { FieldError } from '@/components/forms/FieldError'
+import { useInlineValidation } from '@/components/forms/useInlineValidation'
 
 type Mode = 'sign-in' | 'sign-up'
+
+const keep = <T,>(v: T) => v
 
 export function AuthForm({
   mode,
@@ -25,47 +30,67 @@ export function AuthForm({
     {} as AuthResult & { submitted?: boolean },
   )
   const up = mode === 'sign-up'
+  const { errors, errorId, formProps, fieldProps } = useInlineValidation(
+    up ? signUpSchema : signInSchema,
+    up ? normalizeSignUp : keep,
+  )
   const other = `${up ? '/sign-in' : '/sign-up'}?next=${encodeURIComponent(next)}`
+  const formError = state.error || (!state.submitted && linkError)
 
   return (
     <main className="auth">
       <h1 className="display auth__title">{up ? 'Create account' : 'Sign in'}</h1>
       {notice && <p role="status">{notice}</p>}
-      <form action={formAction} className="auth__form">
+      <form action={formAction} className="auth__form" {...formProps}>
         <input type="hidden" name="next" value={next} />
         {up && (
           <>
-            <label className="auth__field">
-              <span className="label">Display name</span>
-              <input name="displayName" type="text" required maxLength={60} autoComplete="name" />
-            </label>
-            <label className="auth__field">
-              <span className="label">Handle</span>
-              <input name="handle" type="text" required minLength={3} maxLength={30} autoCapitalize="none" autoComplete="username" />
-            </label>
+            <div className="auth__field">
+              <label>
+                <span className="label">Display name</span>
+                <input name="displayName" type="text" maxLength={60} autoComplete="name" {...fieldProps('displayName')} />
+              </label>
+              <FieldError id={errorId('displayName')}>{errors.displayName}</FieldError>
+            </div>
+            <div className="auth__field">
+              <label>
+                <span className="label">Handle</span>
+                <input
+                  name="handle"
+                  type="text"
+                  maxLength={30}
+                  autoCapitalize="none"
+                  autoComplete="username"
+                  spellCheck={false}
+                  {...fieldProps('handle')}
+                />
+              </label>
+              <FieldError id={errorId('handle')}>{errors.handle}</FieldError>
+            </div>
           </>
         )}
-        <label className="auth__field">
-          <span className="label">Email</span>
-          <input name="email" type="email" required autoComplete="email" />
-        </label>
-        <label className="auth__field">
-          <span className="label">Password</span>
-          <input
-            name="password"
-            type="password"
-            required
-            minLength={up ? 8 : undefined}
-            autoComplete={up ? 'new-password' : 'current-password'}
-          />
-        </label>
-        {(state.error || (!state.submitted && linkError)) && (
-          <p role="alert" className="auth__error">
-            {state.error || linkError}
-          </p>
-        )}
-        <button className="btn btn--solid" type="submit" disabled={pending}>
-          {up ? 'Create account' : 'Sign in'}
+        <div className="auth__field">
+          <label>
+            <span className="label">Email</span>
+            <input name="email" type="email" autoComplete="email" spellCheck={false} {...fieldProps('email')} />
+          </label>
+          <FieldError id={errorId('email')}>{errors.email}</FieldError>
+        </div>
+        <div className="auth__field">
+          <label>
+            <span className="label">Password</span>
+            <input
+              name="password"
+              type="password"
+              autoComplete={up ? 'new-password' : 'current-password'}
+              {...fieldProps('password')}
+            />
+          </label>
+          <FieldError id={errorId('password')}>{errors.password}</FieldError>
+        </div>
+        <FieldError alert>{formError}</FieldError>
+        <button className="btn btn--solid" type="submit" disabled={pending} aria-busy={pending || undefined}>
+          {up ? (pending ? 'Creating account…' : 'Create account') : pending ? 'Signing in…' : 'Sign in'}
         </button>
       </form>
       {!up && (

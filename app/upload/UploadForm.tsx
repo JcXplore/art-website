@@ -16,6 +16,7 @@ import {
 import { FileDrop } from './FileDrop'
 import { StorageMeter } from '@/components/account/StorageMeter'
 import { fileMessages, serverMessages } from './messages'
+import { FieldError } from '@/components/forms/FieldError'
 
 type Stage = 'idle' | 'uploading' | 'processing' | 'done'
 
@@ -145,11 +146,7 @@ export function UploadForm({ usedBytes }: { usedBytes: number }) {
           </>
         )}
       </div>
-      {formError && (
-        <p role="alert" className="upload__error">
-          {formError}
-        </p>
-      )}
+      <FieldError alert>{formError}</FieldError>
 
       <button type="submit" className="btn btn--solid upload__submit" disabled={busy}>
         {busy ? 'Publishing…' : 'Publish artwork'}

@@ -1,6 +1,7 @@
 import { siteConfig } from '@/lib/config'
 import { MEDIUMS, STYLES } from '@/lib/taxonomy'
 import type { ArtworkStatus, Style } from '@/lib/supabase/types'
+import { FieldError } from '@/components/forms/FieldError'
 
 export type ArtworkFieldValues = {
   title: string
@@ -39,11 +40,7 @@ export function ArtworkFieldInputs({
   const toggleStyle = (s: Style) =>
     onChange({ styles: values.styles.includes(s) ? values.styles.filter((x) => x !== s) : [...values.styles, s] })
   const err = (k: string) =>
-    errors[k] ? (
-      <span id={`err-${k}`} className="upload__error">
-        {errors[k]}
-      </span>
-    ) : null
+    <FieldError id={`err-${k}`}>{errors[k]}</FieldError>
   const described = (k: string) => (errors[k] ? `err-${k}` : undefined)
 
   return (

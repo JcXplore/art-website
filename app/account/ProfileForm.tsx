@@ -17,6 +17,7 @@ import {
 import { formatMB } from '@/lib/format'
 import { siteConfig } from '@/lib/config'
 import css from './account.module.css'
+import { FieldError } from '@/components/forms/FieldError'
 
 type Initial = { displayName: string; bio: string; links: ProfileLink[]; avatarUrl: string | null }
 
@@ -107,11 +108,7 @@ export function ProfileForm({ initial }: { initial: Initial }) {
   }
 
   const err = (k: string) =>
-    errors[k] ? (
-      <span id={`err-${k.replace(/\./g, '-')}`} className="upload__error">
-        {errors[k]}
-      </span>
-    ) : null
+    <FieldError id={`err-${k.replace(/\./g, '-')}`}>{errors[k]}</FieldError>
   const described = (k: string) => (errors[k] ? `err-${k.replace(/\./g, '-')}` : undefined)
   const setRow = (i: number, patch: Partial<ProfileLink>) =>
     setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)))
@@ -215,11 +212,7 @@ export function ProfileForm({ initial }: { initial: Initial }) {
       <div role="status" className="upload__status">
         {saved && <p className={css.saved}>Profile saved.</p>}
       </div>
-      {formError && (
-        <p role="alert" className="upload__error">
-          {formError}
-        </p>
-      )}
+      <FieldError alert>{formError}</FieldError>
       <button type="submit" className="btn btn--solid upload__submit" disabled={pending}>
         {pending ? 'Saving…' : 'Save profile'}
       </button>

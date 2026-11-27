@@ -6,7 +6,12 @@
   --label: #6B5850;
   --darkest: #2B201C;
   --cloud: #E2D6C0;
+  --error: #8a2f1f;
 }
+
+/* Browser surfaces carry the palette too */
+::selection { background: var(--cloud); color: var(--darkest); }
+input, textarea { caret-color: var(--heading); }
 
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -56,7 +61,12 @@ h1, h2, h3, h4 { color: var(--heading); font-weight: 400; margin: 0; }
   cursor: pointer;
   background: transparent;
   color: var(--heading);
+  transition: background-color 160ms ease-out, transform 160ms ease-out, opacity 160ms ease-out;
 }
+/* Feedback lives on the press, and it's instant */
+.btn:active:not(:disabled) { transform: scale(0.98); transition-duration: 60ms; }
+.btn:focus-visible { outline: 2px solid var(--heading); outline-offset: 3px; }
+.btn:disabled { opacity: 0.7; cursor: progress; }
 
 .btn--solid { background: var(--heading); color: var(--cream); }
 .btn--solid:hover { background: var(--darkest); }
@@ -66,7 +76,8 @@ h1, h2, h3, h4 { color: var(--heading); font-weight: 400; margin: 0; }
 .auth { max-width: 420px; margin: 48px auto; padding: 0 24px; }
 .auth__title { font-size: 48px; margin-bottom: 32px; text-align: center; }
 .auth__form { display: flex; flex-direction: column; gap: 24px; }
-.auth__field { display: flex; flex-direction: column; gap: 6px; }
+.auth__field { display: flex; flex-direction: column; }
+.auth__field label { display: flex; flex-direction: column; gap: 6px; }
 .auth__field input {
   font-family: var(--font-body), Georgia, serif;
   font-size: 20px;
@@ -79,8 +90,35 @@ h1, h2, h3, h4 { color: var(--heading); font-weight: 400; margin: 0; }
   min-height: 44px;
   outline: none;
 }
-.auth__field input:focus-visible { border-bottom-width: 2px; }
-.auth__error { color: #8a2f1f; margin: 0; }
+.auth__field input { transition: border-color 160ms ease-out; }
+.auth__field input:focus-visible { border-bottom-width: 2px; padding-bottom: 5px; }
+.auth__field input[aria-invalid='true'] { border-bottom-color: var(--error); }
+/* Keep autofill on the cream page instead of the browser's yellow */
+.auth__field input:-webkit-autofill,
+.upload__field input:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px var(--cream) inset;
+  -webkit-text-fill-color: var(--ink);
+}
+
+/* Inline validation message, shared by every form */
+.field-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 8px 0 0;
+  color: var(--error);
+  font-size: 16px;
+  line-height: 1.35;
+  animation: field-error-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.field-error svg { flex: none; margin-top: 2px; }
+.auth__form > .field-error { margin: 0; }
+@keyframes field-error-in { from { opacity: 0; transform: translateY(-4px); } }
+@keyframes field-error-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .field-error { animation-name: field-error-fade; }
+  .btn, .btn:active:not(:disabled) { transform: none; }
+}
 .auth__alt { text-align: center; margin-top: 24px; }
 .auth__alt a { color: var(--heading); }
 
@@ -117,15 +155,15 @@ h1, h2, h3, h4 { color: var(--heading); font-weight: 400; margin: 0; }
   text-align: center;
 }
 .upload__drop--over { border-style: solid; border-color: var(--heading); background: var(--cloud); }
-.upload__drop--error { border-color: #8a2f1f; }
+.upload__drop--error { border-color: var(--error); }
 .upload__drop:focus-within { outline: 2px solid var(--heading); outline-offset: 2px; }
 .upload__hint { margin: 0; font-style: italic; }
 .upload__preview { display: block; max-width: 100%; max-height: 420px; height: auto; }
 .upload__pick { position: relative; }
 .upload__filename { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
 .upload__help { margin: 8px 0 0; font-size: 16px; color: var(--label); }
-.upload__error { display: block; color: #8a2f1f; margin: 4px 0 0; font-size: 17px; }
-.upload__error:empty { display: none; }
+.upload__file-error { justify-content: center; text-align: left; }
+.upload__file-error:empty { display: none; }
 .upload__fields { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 28px; }
 .upload__field { display: flex; flex-direction: column; gap: 6px; }
 .upload__field input,
@@ -146,7 +184,7 @@ h1, h2, h3, h4 { color: var(--heading); font-weight: 400; margin: 0; }
 .upload__field textarea { resize: vertical; }
 .upload__field select { appearance: none; cursor: pointer; }
 .upload__field :focus-visible { border-bottom-width: 2px; }
-.upload__field [aria-invalid='true'] { border-bottom-color: #8a2f1f; }
+.upload__field [aria-invalid='true'] { border-bottom-color: var(--error); }
 .upload__group { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px 20px; }
 .upload__group legend { margin-bottom: 8px; padding: 0; }
 .upload__chips { display: flex; flex-wrap: wrap; gap: 4px 20px; }

@@ -111,7 +111,7 @@ describe('requestPasswordReset', () => {
   })
 
   it('rejects a malformed email without calling Supabase', async () => {
-    expect(await requestPasswordReset(fd({ email: 'nope' }))).toEqual({ error: 'Enter a valid email address' })
+    expect(await requestPasswordReset(fd({ email: 'nope' }))).toEqual({ error: 'That email doesn’t look right — check for a typo.' })
     expect(resetMock).not.toHaveBeenCalled()
   })
 })
@@ -134,10 +134,10 @@ describe('updatePassword', () => {
 
   it('validates length and confirmation', async () => {
     expect(await updatePassword(fd({ password: 'short', confirm: 'short' }))).toEqual({
-      error: 'Password must be at least 8 characters',
+      error: 'Use at least 8 characters.',
     })
     expect(await updatePassword(fd({ password: 'new-password-1', confirm: 'other-password' }))).toEqual({
-      error: 'The passwords don’t match',
+      error: 'The passwords don’t match.',
     })
     expect(updateUserMock).not.toHaveBeenCalled()
   })
