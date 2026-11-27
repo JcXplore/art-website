@@ -11,6 +11,7 @@ export const siteConfig = {
   featuredArtistsCount: 6,
   featuredWindowDays: 7,
   galleryPageSize: 24,
+  artistsPageSize: 24,
   maxStyles: 3,
   contactEmail: 'hello@example.com',
   social: { instagram: 'https://instagram.com/', whatsapp: 'https://wa.me/' },

@@ -28,6 +28,8 @@ function storagePatterns(): Pattern[] {
 
 const nextConfig: NextConfig = {
   images: { remotePatterns: storagePatterns() },
+  // Avatars (≤ 2 MB) are posted to a server action; the default limit is 1 MB.
+  experimental: { serverActions: { bodySizeLimit: '3mb' } },
 }
 
 export default nextConfig
