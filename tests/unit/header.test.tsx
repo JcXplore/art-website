@@ -5,6 +5,12 @@ import userEvent from '@testing-library/user-event'
 let pathname = '/gallery'
 vi.mock('next/navigation', () => ({ usePathname: () => pathname }))
 vi.mock('@/lib/newsletter/actions', () => ({ joinNewsletter: vi.fn() }))
+vi.mock('@/lib/cart/actions', () => ({
+  getCartIds: vi.fn(),
+  addCartItem: vi.fn(),
+  removeCartItem: vi.fn(),
+  mergeCart: vi.fn(),
+}))
 
 import { Header } from '@/components/layout/Header'
 import { CartProvider, useCart } from '@/lib/cart/CartProvider'

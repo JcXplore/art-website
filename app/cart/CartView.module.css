@@ -1,0 +1,24 @@
+.layout { display: grid; gap: 40px; max-width: 960px; }
+.list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--cloud); }
+.row { display: grid; grid-template-columns: 96px 1fr auto; gap: 16px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--cloud); }
+.thumb { display: block; line-height: 0; }
+.thumb img { width: 96px; height: auto; max-height: 96px; object-fit: cover; }
+.info { display: grid; gap: 2px; min-width: 0; }
+.name { color: var(--heading); font-size: 22px; text-decoration: none; overflow-wrap: anywhere; }
+.artist { color: var(--label); font-style: italic; }
+.price { color: var(--ink); }
+.remove { padding: 0 14px; }
+.summary { display: grid; gap: 16px; justify-items: start; }
+.total { display: flex; gap: 16px; align-items: baseline; margin: 0; font-size: 26px; color: var(--heading); }
+.checkout[aria-disabled='true'] { opacity: 0.55; cursor: not-allowed; }
+.waitlist { display: grid; gap: 8px; width: 100%; max-width: 480px; }
+.waitlistRow { display: flex; gap: 8px; flex-wrap: wrap; }
+.input { flex: 1 1 200px; min-height: 44px; padding: 0 12px; border: 1px solid var(--heading); border-radius: 0; background: var(--cream-alt); color: var(--ink); font: inherit; }
+.empty { display: grid; gap: 16px; justify-items: start; font-size: 22px; }
+.empty p { margin: 0; }
+.note { color: var(--label); }
+@media (max-width: 480px) {
+  .row { grid-template-columns: 72px 1fr; }
+  .thumb img { width: 72px; }
+  .remove { grid-column: 1 / -1; justify-self: start; }
+}

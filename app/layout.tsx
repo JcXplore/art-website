@@ -26,7 +26,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="en" className={`${display.variable} ${body.variable} ${label.variable}`}>
       <body>
-        <CartProvider>
+        <CartProvider userId={user?.id ?? null}>
           <Header user={user} />
           {children}
           <Footer />

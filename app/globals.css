@@ -99,6 +99,8 @@ h1, h2, h3, h4 { color: var(--heading); font-weight: 400; margin: 0; }
 /* Upload */
 .upload { max-width: 720px; margin: 32px auto 80px; padding: 0 16px; }
 .upload__title { font-size: clamp(40px, 9vw, 64px); margin-bottom: 12px; }
+.cart { max-width: 1040px; margin: 32px auto 80px; padding: 0 16px; }
+.cart__title { font-size: clamp(40px, 9vw, 64px); margin-bottom: 24px; }
 .upload__intro { margin: 0 0 32px; }
 .upload__form { display: flex; flex-direction: column; gap: 32px; }
 .upload__meter { display: flex; flex-direction: column; gap: 8px; }
