@@ -14,7 +14,7 @@ describe('LikeButton', () => {
   it('toggles optimistically and settles on the server count', async () => {
     toggleLike.mockResolvedValue({ ok: true, liked: true, count: 4 })
     render(<LikeButton artworkId="a1" title="Dusk" initialLiked={false} initialCount={3} />)
-    const btn = screen.getByRole('button', { name: 'Like Dusk' })
+    const btn = screen.getByRole('button', { name: /^Like Dusk/ })
     expect(btn).toHaveAttribute('aria-pressed', 'false')
     await userEvent.click(btn)
     expect(btn).toHaveAttribute('aria-pressed', 'true')
@@ -25,7 +25,7 @@ describe('LikeButton', () => {
   it('reverts and shows a sign-in prompt on auth error', async () => {
     toggleLike.mockResolvedValue({ ok: false, error: 'auth' })
     render(<LikeButton artworkId="a1" title="Dusk" initialLiked={false} initialCount={3} />)
-    const btn = screen.getByRole('button', { name: 'Like Dusk' })
+    const btn = screen.getByRole('button', { name: /^Like Dusk/ })
     await userEvent.click(btn)
     expect(await screen.findByText('Sign in to like this piece')).toBeInTheDocument()
     expect(btn).toHaveAttribute('aria-pressed', 'false')
@@ -36,7 +36,7 @@ describe('LikeButton', () => {
   it('closes the prompt on Escape', async () => {
     toggleLike.mockResolvedValue({ ok: false, error: 'auth' })
     render(<LikeButton artworkId="a1" title="Dusk" initialLiked={false} initialCount={0} />)
-    await userEvent.click(screen.getByRole('button', { name: 'Like Dusk' }))
+    await userEvent.click(screen.getByRole('button', { name: /^Like Dusk/ }))
     await screen.findByText('Sign in to like this piece')
     await userEvent.keyboard('{Escape}')
     expect(screen.queryByText('Sign in to like this piece')).not.toBeInTheDocument()

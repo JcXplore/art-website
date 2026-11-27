@@ -54,7 +54,7 @@ test('the liked page lists a liked piece, and starts with an empty state', async
   // A seeded artist's work, so other specs creating/deleting pieces can't interfere.
   await page.goto('/artists/demo_ada')
   const like = page.locator('button[aria-label^="Like "]').first()
-  const title = (await like.getAttribute('aria-label'))!.replace(/^Like /, '')
+  const title = (await like.getAttribute('aria-label'))!.replace(/^Like /, '').replace(/, \d+$/, '')
   // Other server actions (cart sync) post to this URL too: wait for the like's own result,
   // or navigating away aborts it.
   const saved = page.waitForResponse(
