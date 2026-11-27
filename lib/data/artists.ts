@@ -89,3 +89,14 @@ export async function getLikedArtworks(userId: string): Promise<ArtworkCard[]> {
   for (let i = 0; i < ids.length; i += LIKED_CHUNK) chunks.push(ids.slice(i, i + LIKED_CHUNK))
   return (await Promise.all(chunks.map(getArtworkCardsByIds))).flat()
 }
+
+/** Home page artists: most-liked work in the last week, topped up with the newest artists. */
+export async function getFeaturedArtists(): Promise<ArtistCard[]> {
+  const supabase = await createServerSupabase()
+  const { data, error } = await supabase.rpc('featured_artists', {
+    p_limit: siteConfig.featuredArtistsCount,
+    p_days: siteConfig.featuredWindowDays,
+  })
+  if (error) throw error
+  return (data ?? []).map(toArtistCard)
+}

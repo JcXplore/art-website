@@ -142,3 +142,14 @@ export async function getMoreFromArtist(artistId: string, excludeId: string, lim
   if (error) throw error
   return (data ?? []).flatMap((r) => toArtworkCard(r) ?? [])
 }
+
+/** Home page picks: most-liked in the last week, topped up with the newest. */
+export async function getFeaturedArtworks(): Promise<ArtworkCard[]> {
+  const supabase = await createServerSupabase()
+  const { data, error } = await supabase.rpc('featured_artworks', {
+    p_limit: siteConfig.featuredCount,
+    p_days: siteConfig.featuredWindowDays,
+  })
+  if (error) throw error
+  return (data ?? []).flatMap((r) => toArtworkCard(r) ?? [])
+}
