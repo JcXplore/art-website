@@ -153,6 +153,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"pending_uploads": {
+                  Row: {
+                    "bytes": number,"created_at": string,"expires_at": string,"id": string,"path": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bytes": number,"created_at"?: string,"expires_at": string,"id": string,"path": string,"user_id": string
+                  }
+                  Update: {
+                    "bytes"?: number,"created_at"?: string,"expires_at"?: string,"id"?: string,"path"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"profiles": {
                   Row: {
                     "avatar_path": string | null,"avatar_updated_at": string | null,"bio": string | null,"created_at": string,"display_name": string,"handle": string,"id": string,"links": NonNullable<Json>
@@ -293,7 +307,10 @@ isOneToOne: false
         to: "artwork_cards"
         isOneToOne: false
         isSetofReturn: true
-      } }
+      } },
+"reserve_upload":
+{ Args: { "p_bytes": number,"p_factor": number,"p_id": string,"p_limit_bytes": number,"p_max_pending": number,"p_path": string,"p_ttl_seconds": number,"p_user": string }; Returns: string
+                           }
           }
           Enums: {
             "artwork_status": "for_sale"|"price_on_request"|"not_for_sale","medium": "digital_painting"|"illustration"|"photography"|"render_3d"|"pixel_art"|"collage_mixed"|"graphic_design"|"other","report_reason": "copyright"|"offensive"|"spam"|"other","style": "abstract"|"figurative"|"portrait"|"landscape"|"surreal"|"minimal"|"fantasy"|"classical"|"pop"|"dark"|"botanical"|"architectural","watermark_mode": "none"|"corner"

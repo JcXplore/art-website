@@ -5,13 +5,14 @@ import { createAdminSupabase } from '@/lib/supabase/admin'
 import { getCurrentUser } from '@/lib/supabase/server'
 import { InvalidImageError, renderDerivatives, type InvalidImageCode } from '@/lib/images/preview'
 import { artworkFieldsSchema, fieldErrorsOf, validateFileMeta } from './validate'
-import { quotaCheck } from './quota'
+import { quotaCheck, STORED_SIZE_FACTOR } from './quota'
 import { derivativePaths, saveArtwork } from './store'
-import { cleanupAbandonedOriginals } from './cleanup'
+import { cleanupAbandonedOriginals, RESERVATION_TTL_SECONDS, sweepExpiredUploads } from './cleanup'
+import { siteConfig } from '@/lib/config'
 
 export type UploadTargetResult =
   | { ok: true; artworkId: string; path: string; token: string }
-  | { ok: false; error: 'auth' | 'unsupported_type' | 'too_large' | 'quota' }
+  | { ok: false; error: 'auth' | 'unsupported_type' | 'too_large' | 'quota' | 'too_many_pending' }
 
 export type FinalizeResult =
   | { ok: true; id: string }
@@ -20,6 +21,9 @@ export type FinalizeResult =
       error: 'auth' | 'invalid_fields' | 'quota' | InvalidImageCode
       fieldErrors?: Record<string, string>
     }
+
+/** Uploads a user may have in flight (URL issued, not yet finalized). */
+const MAX_PENDING_UPLOADS = 2
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
@@ -35,6 +39,9 @@ async function storageUsed(admin: Admin, userId: string): Promise<number> {
  * Step 1 of an upload: checks the file meta and the artist's quota, then
  * returns a signed URL token so the browser can send the original straight to
  * the private `originals` bucket (authenticated users can't write there).
+ * Each issued URL reserves its declared size until it is finalized or
+ * expires, and a user can have at most two in flight, so parallel calls
+ * can't claim the same free space.
  */
 export async function createUploadTarget(meta: { type: string; size: number }): Promise<UploadTargetResult> {
   const user = await getCurrentUser()
@@ -44,15 +51,40 @@ export async function createUploadTarget(meta: { type: string; size: number }): 
   const valid = validateFileMeta({ type, size })
   if (!valid.ok) return valid
 
+  // Best effort: abandoned uploads of any user are swept here, not only when
+  // that user comes back. A failure must not block this upload.
+  try {
+    await sweepExpiredUploads()
+  } catch (e) {
+    console.error('upload sweep failed', e instanceof Error ? e.message : e)
+  }
   // R9: uploads that were never finalized stop counting after an hour.
   await cleanupAbandonedOriginals(user.id)
-  const admin = createAdminSupabase()
-  if (!quotaCheck(await storageUsed(admin, user.id), size).ok) return { ok: false, error: 'quota' }
 
+  const admin = createAdminSupabase()
   const artworkId = randomUUID()
   const path = `${user.id}/${artworkId}.${type === 'image/png' ? 'png' : 'jpg'}`
+  // Atomic per user: drops expired reservations, enforces the in-flight cap and
+  // checks quotaCheck(used + reserved × factor, size) before reserving.
+  const { data: reserved, error: reserveError } = await admin.rpc('reserve_upload', {
+    p_user: user.id,
+    p_id: artworkId,
+    p_path: path,
+    p_bytes: size,
+    p_ttl_seconds: RESERVATION_TTL_SECONDS,
+    p_limit_bytes: siteConfig.artistStorageLimitBytes,
+    p_factor: STORED_SIZE_FACTOR,
+    p_max_pending: MAX_PENDING_UPLOADS,
+  })
+  if (reserveError) throw new Error(`reserve_upload failed: ${reserveError.message}`)
+  if (reserved === 'quota' || reserved === 'too_many_pending') return { ok: false, error: reserved }
+  if (reserved !== 'ok') throw new Error(`reserve_upload returned ${reserved}`)
+
   const { data, error } = await admin.storage.from('originals').createSignedUploadUrl(path)
-  if (error || !data) throw new Error(`createSignedUploadUrl failed: ${error?.message}`)
+  if (error || !data) {
+    await admin.from('pending_uploads').delete().eq('id', artworkId)
+    throw new Error(`createSignedUploadUrl failed: ${error?.message}`)
+  }
   return { ok: true, artworkId, path, token: data.token }
 }
 
@@ -77,6 +109,22 @@ export async function finalizeArtwork(input: {
   }
 
   const admin = createAdminSupabase()
+  try {
+    return await finalizeOwnUpload(admin, user, artworkId, path, input.fields)
+  } finally {
+    // Success or failure, the upload is no longer in flight.
+    const { error } = await admin.from('pending_uploads').delete().eq('id', artworkId).eq('user_id', user.id)
+    if (error) console.error('pending upload release failed', error.message)
+  }
+}
+
+async function finalizeOwnUpload(
+  admin: Admin,
+  user: { id: string; displayName: string },
+  artworkId: string,
+  path: string,
+  inputFields: unknown,
+): Promise<FinalizeResult> {
   // Never clean up behind an artwork that already exists (double submit).
   const { data: existing } = await admin.from('artworks').select('id').eq('id', artworkId).maybeSingle()
   if (existing) return { ok: false, error: 'auth' }
@@ -92,7 +140,7 @@ export async function finalizeArtwork(input: {
   }
 
   try {
-    const parsed = artworkFieldsSchema.safeParse(input.fields)
+    const parsed = artworkFieldsSchema.safeParse(inputFields)
     if (!parsed.success) return await fail('invalid_fields', fieldErrorsOf(parsed.error))
     const fields = parsed.data
 

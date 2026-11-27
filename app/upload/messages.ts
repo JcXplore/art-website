@@ -20,6 +20,8 @@ export const serverMessages: Record<string, string> = {
   unsupported_type: fileMessages.unsupported_type,
   too_large: `This file is over the ${formatMB(siteConfig.uploadMaxBytes)} limit.`,
   quota: `This image won’t fit in your ${limitMB} of storage. Remove an older piece to make room.`,
+  too_many_pending:
+    'You already have two uploads that haven’t finished. Please wait for them to finish, or try again in a couple of hours.',
   not_image: fileMessages.unreadable,
   too_small: `This image is smaller than ${siteConfig.uploadMinLongSide} px on its longest side.`,
   invalid_fields: 'Some details need fixing — see the highlighted fields.',

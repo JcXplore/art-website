@@ -235,6 +235,77 @@ describe.skipIf(!process.env.SUPABASE_LOCAL)('upload flow (local Supabase)', () 
     expect(await listNames('previews', currentUser.id)).toEqual([])
   }, 60_000)
 
+  describe('pending upload reservations', () => {
+    const reservations = async (userId: string) => {
+      const { data, error } = await admin.from('pending_uploads').select('id, bytes, expires_at').eq('user_id', userId)
+      if (error) throw error
+      return data
+    }
+
+    it('a third concurrent createUploadTarget for the same user is rejected', async () => {
+      currentUser = await makeUser('pend_three')
+      const results = await Promise.all(
+        [1, 2, 3].map(() => createUploadTarget({ type: 'image/jpeg', size: 1000 })),
+      )
+      expect(results.filter((r) => r.ok)).toHaveLength(2)
+      expect(results.filter((r) => !r.ok)).toEqual([{ ok: false, error: 'too_many_pending' }])
+      expect(await reservations(currentUser.id)).toHaveLength(2)
+    })
+
+    it('reserved bytes count toward the quota', async () => {
+      currentUser = await makeUser('pend_quota')
+      const filler = Buffer.alloc(10 * MB - 1024)
+      let total = 0
+      for (let i = 0; total + filler.length <= 140 * MB; i++) {
+        const { error } = await admin.storage
+          .from('originals')
+          .upload(`${currentUser.id}/filler-${i}.png`, filler, { contentType: 'image/png' })
+        if (error) throw error
+        total += filler.length
+      }
+      const { error } = await admin.storage
+        .from('originals')
+        .upload(`${currentUser.id}/filler-last.png`, Buffer.alloc(140 * MB - total), { contentType: 'image/png' })
+      if (error) throw error
+
+      // 140 MB used: a 6 MB upload fits on its own (6 × 1.25 = 7.5 MB < 10 MB left)...
+      const first = await createUploadTarget({ type: 'image/jpeg', size: 6 * MB })
+      expect(first.ok).toBe(true)
+      expect(await reservations(currentUser.id)).toMatchObject([{ bytes: 6 * MB }])
+      // ...but not next to an outstanding 6 MB reservation.
+      expect(await createUploadTarget({ type: 'image/jpeg', size: 6 * MB })).toEqual({ ok: false, error: 'quota' })
+    }, 60_000)
+
+    it('finalize removes the reservation, on success and on failure', async () => {
+      currentUser = await makeUser('pend_final')
+      const { result } = await uploadAndFinalize(await jpeg(1600, 1200), 'image/jpeg')
+      expect(result.ok).toBe(true)
+      expect(await reservations(currentUser.id)).toEqual([])
+
+      const { result: bad } = await uploadAndFinalize(Buffer.from('not an image'.repeat(20)), 'image/png')
+      expect(bad).toMatchObject({ ok: false, error: 'not_image' })
+      expect(await reservations(currentUser.id)).toEqual([])
+    })
+
+    it("an expired reservation of user A is swept when user B calls createUploadTarget", async () => {
+      const a = await makeUser('pend_sweep_a')
+      currentUser = a
+      const t = await createUploadTarget({ type: 'image/jpeg', size: 20_000 })
+      if (!t.ok) throw new Error('target failed')
+      await browserUpload(t.path, t.token, await jpeg(1600, 1200), 'image/jpeg')
+      const { error } = await admin
+        .from('pending_uploads')
+        .update({ expires_at: new Date(Date.now() - 60_000).toISOString() })
+        .eq('id', t.artworkId)
+      if (error) throw error
+
+      currentUser = await makeUser('pend_sweep_b')
+      expect((await createUploadTarget({ type: 'image/jpeg', size: 1000 })).ok).toBe(true)
+      expect(await listNames('originals', a.id)).not.toContain(`${t.artworkId}.jpg`)
+      expect(await reservations(a.id)).toEqual([])
+    })
+  })
+
   describe('cleanupAbandonedOriginals (R9)', () => {
     const HOUR = 3600 * 1000
     const later = (ms: number) => new Date(Date.now() + ms)
