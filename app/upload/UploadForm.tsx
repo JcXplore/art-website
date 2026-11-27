@@ -3,22 +3,22 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { siteConfig } from '@/lib/config'
-import { MEDIUMS, STYLES } from '@/lib/taxonomy'
 import { createBrowserSupabase } from '@/lib/supabase/client'
 import { createUploadTarget, finalizeArtwork } from '@/lib/upload/actions'
 import { quotaCheck } from '@/lib/upload/quota'
 import { artworkFieldsSchema, fieldErrorsOf, validateFileMeta } from '@/lib/upload/validate'
-import type { ArtworkStatus, Style, WatermarkMode } from '@/lib/supabase/types'
+import type { WatermarkMode } from '@/lib/supabase/types'
+import {
+  ArtworkFieldInputs,
+  EMPTY_ARTWORK_FIELDS,
+  type ArtworkFieldValues,
+} from '@/components/artwork/ArtworkFieldInputs'
 import { FileDrop } from './FileDrop'
-import { fileMessages, formatMB, limitMB, serverMessages } from './messages'
+import { StorageMeter } from '@/components/account/StorageMeter'
+import { fileMessages, serverMessages } from './messages'
 
 type Stage = 'idle' | 'uploading' | 'processing' | 'done'
 
-const STATUSES: { value: ArtworkStatus; label: string }[] = [
-  { value: 'for_sale', label: 'For sale' },
-  { value: 'price_on_request', label: 'Price on request' },
-  { value: 'not_for_sale', label: 'Not for sale' },
-]
 const WATERMARKS: { value: WatermarkMode; label: string }[] = [
   { value: 'none', label: 'None' },
   { value: 'corner', label: 'Faint name in corner' },
@@ -46,12 +46,7 @@ export function UploadForm({ usedBytes }: { usedBytes: number }) {
   const [file, setFile] = useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [fileError, setFileError] = useState<string | null>(null)
-  const [title, setTitle] = useState('')
-  const [description, setDescription] = useState('')
-  const [medium, setMedium] = useState('')
-  const [styles, setStyles] = useState<Style[]>([])
-  const [status, setStatus] = useState<ArtworkStatus>('for_sale')
-  const [price, setPrice] = useState('')
+  const [values, setValues] = useState<ArtworkFieldValues>(EMPTY_ARTWORK_FIELDS)
   const [watermark, setWatermark] = useState<WatermarkMode>('none')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState<string | null>(null)
@@ -68,14 +63,10 @@ export function UploadForm({ usedBytes }: { usedBytes: number }) {
     setPreviewUrl(problem ? null : URL.createObjectURL(next))
   }
 
-  function toggleStyle(s: Style) {
-    setStyles((cur) => (cur.includes(s) ? cur.filter((x) => x !== s) : [...cur, s]))
-  }
-
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     setFormError(null)
-    const fields = { title, description, medium, styles, status, price, watermark }
+    const fields = { ...values, watermark }
     const parsed = artworkFieldsSchema.safeParse(fields)
     setErrors(parsed.success ? {} : fieldErrorsOf(parsed.error))
     if (!file) setFileError('Choose an image to upload.')
@@ -105,32 +96,9 @@ export function UploadForm({ usedBytes }: { usedBytes: number }) {
     }
   }
 
-  const usedPct = Math.min(100, (usedBytes / siteConfig.artistStorageLimitBytes) * 100)
-  const err = (k: string) =>
-    errors[k] ? (
-      <span id={`err-${k}`} className="upload__error">
-        {errors[k]}
-      </span>
-    ) : null
-  const described = (k: string) => (errors[k] ? `err-${k}` : undefined)
-
   return (
     <form className="upload__form" onSubmit={onSubmit} noValidate>
-      <div className="upload__meter">
-        <span className="label" id="storage-label">
-          {formatMB(usedBytes)} of {limitMB} used
-        </span>
-        <div
-          className="upload__meter-bar"
-          role="meter"
-          aria-labelledby="storage-label"
-          aria-valuemin={0}
-          aria-valuemax={siteConfig.artistStorageLimitBytes}
-          aria-valuenow={usedBytes}
-        >
-          <span style={{ width: `${usedPct}%` }} />
-        </div>
-      </div>
+      <StorageMeter usedBytes={usedBytes} />
 
       <FileDrop
         previewUrl={previewUrl}
@@ -141,110 +109,7 @@ export function UploadForm({ usedBytes }: { usedBytes: number }) {
       />
 
       <fieldset className="upload__fields" disabled={busy}>
-        <label className="upload__field">
-          <span className="label">Title</span>
-          <input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            maxLength={120}
-            required
-            aria-invalid={!!errors.title}
-            aria-describedby={described('title')}
-          />
-          {err('title')}
-        </label>
-
-        <label className="upload__field">
-          <span className="label">Description (optional)</span>
-          <textarea
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            maxLength={2000}
-            rows={4}
-            aria-invalid={!!errors.description}
-            aria-describedby={described('description')}
-          />
-          {err('description')}
-        </label>
-
-        <label className="upload__field">
-          <span className="label">Medium</span>
-          <select
-            value={medium}
-            onChange={(e) => setMedium(e.target.value)}
-            required
-            aria-invalid={!!errors.medium}
-            aria-describedby={described('medium')}
-          >
-            <option value="" disabled>
-              Choose a medium
-            </option>
-            {MEDIUMS.map((m) => (
-              <option key={m.value} value={m.value}>
-                {m.label}
-              </option>
-            ))}
-          </select>
-          {err('medium')}
-        </label>
-
-        <fieldset className="upload__group" aria-describedby={described('styles')}>
-          <legend className="label">
-            Styles — up to {siteConfig.maxStyles} ({styles.length} chosen)
-          </legend>
-          <div className="upload__chips">
-            {STYLES.map((s) => {
-              const checked = styles.includes(s.value)
-              return (
-                <label key={s.value} className="upload__check">
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    disabled={!checked && styles.length >= siteConfig.maxStyles}
-                    onChange={() => toggleStyle(s.value)}
-                  />
-                  <span>{s.label}</span>
-                </label>
-              )
-            })}
-          </div>
-          {err('styles')}
-        </fieldset>
-
-        <fieldset className="upload__group">
-          <legend className="label">Status</legend>
-          {STATUSES.map((s) => (
-            <label key={s.value} className="upload__check">
-              <input
-                type="radio"
-                name="status"
-                value={s.value}
-                checked={status === s.value}
-                onChange={() => setStatus(s.value)}
-              />
-              <span>{s.label}</span>
-            </label>
-          ))}
-        </fieldset>
-
-        {status === 'for_sale' && (
-          <label className="upload__field">
-            <span className="label">Price ({siteConfig.currency})</span>
-            <input
-              type="number"
-              inputMode="decimal"
-              min={1}
-              max={1_000_000}
-              step="0.01"
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-              required
-              aria-invalid={!!errors.price}
-              aria-describedby={described('price')}
-            />
-            {err('price')}
-          </label>
-        )}
+        <ArtworkFieldInputs values={values} errors={errors} onChange={(patch) => setValues((v) => ({ ...v, ...patch }))} />
 
         <fieldset className="upload__group">
           <legend className="label">Watermark on the public preview</legend>

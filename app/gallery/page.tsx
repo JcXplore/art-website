@@ -2,11 +2,11 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { ArtworkCard } from '@/components/artwork/ArtworkCard'
+import { Pagination } from '@/components/Pagination'
 import { getCurrentUser } from '@/lib/supabase/server'
 import { getGalleryPage, getLikedIds } from '@/lib/data/artworks'
 import { parseGalleryParams, toSearchParams } from '@/lib/gallery/params'
 import { Filters } from './Filters'
-import { Pagination } from './Pagination'
 import css from './gallery.module.css'
 
 export const metadata: Metadata = { title: 'Gallery' }
@@ -47,7 +47,14 @@ export default async function GalleryPage({
           ))}
         </div>
       )}
-      <Pagination params={params} pageCount={pageCount} />
+      <Pagination
+        page={params.page}
+        pageCount={pageCount}
+        href={(page) => {
+          const qs = toSearchParams({ ...params, page }).toString()
+          return qs ? `/gallery?${qs}` : '/gallery'
+        }}
+      />
     </main>
   )
 }

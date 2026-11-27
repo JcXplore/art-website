@@ -1,0 +1,10 @@
+.pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 32px; }
+.pageLink {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0 12px;
+  border: 1px solid var(--heading); color: var(--heading); text-decoration: none;
+  font-family: var(--font-label), sans-serif; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+}
+.pageLink:hover { background: var(--cloud); }
+.pageLink[aria-current='page'] { background: var(--heading); color: var(--cream); }
+.gap { color: var(--label); padding: 0 4px; }
+.pageLink:focus-visible { outline: 2px solid var(--heading); outline-offset: 2px; }
