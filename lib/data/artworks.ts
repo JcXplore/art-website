@@ -1,5 +1,7 @@
 import { createServerSupabase } from '@/lib/supabase/server'
 import type { ArtworkCard, ArtworkCardRow } from '@/lib/supabase/types'
+import { siteConfig } from '@/lib/config'
+import type { GalleryParams } from '@/lib/gallery/params'
 
 const supabaseUrl = () => process.env.NEXT_PUBLIC_SUPABASE_URL!
 
@@ -58,4 +60,51 @@ export async function getLikedIds(userId: string, ids: string[]): Promise<Set<st
     .in('artwork_id', ids)
   if (error) throw error
   return new Set((data ?? []).map((r) => r.artwork_id))
+}
+
+/**
+ * Escapes free text for use as an ilike pattern inside a PostgREST `or=(...)`
+ * filter. LIKE wildcards (`%`, `_`, `\\`) are backslash-escaped, then the
+ * pattern is double-quoted so commas, parentheses and dots stay literal.
+ * PostgREST also turns `*` into `%`, so a literal `*` becomes the one-char
+ * wildcard `_` (which still matches it).
+ */
+export function ilikeOrPattern(q: string): string {
+  const like = q.replace(/[\\%_]/g, '\\$&').replace(/\*/g, '_')
+  const quoted = `%${like}%`.replace(/[\\"]/g, '\\$&')
+  return `"${quoted}"`
+}
+
+export async function getGalleryPage(
+  p: GalleryParams,
+): Promise<{ items: ArtworkCard[]; total: number; pageCount: number }> {
+  const supabase = await createServerSupabase()
+  const size = siteConfig.galleryPageSize
+  const from = (p.page - 1) * size
+
+  let query = supabase.from('artwork_cards').select('*', { count: 'exact' })
+  if (p.medium) query = query.eq('medium', p.medium)
+  if (p.styles.length) query = query.contains('styles', p.styles)
+  if (p.q) {
+    const pattern = ilikeOrPattern(p.q)
+    query = query.or(`title.ilike.${pattern},artist_name.ilike.${pattern}`)
+  }
+  query = (
+    p.sort === 'most_liked'
+      ? query.order('like_count', { ascending: false }).order('created_at', { ascending: false })
+      : query.order('created_at', { ascending: false })
+  ).order('id')
+
+  const { data, count, error } = await query.range(from, from + size - 1)
+  if (error) {
+    // PGRST103: page is past the last row. Report the real total with no items.
+    if (error.code === 'PGRST103') {
+      const { count: total } = await query.range(0, 0)
+      return { items: [], total: total ?? 0, pageCount: Math.ceil((total ?? 0) / size) }
+    }
+    throw error
+  }
+  const total = count ?? 0
+  const items = (data ?? []).flatMap((row) => toArtworkCard(row) ?? [])
+  return { items, total, pageCount: Math.ceil(total / size) }
 }
