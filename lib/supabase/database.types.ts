@@ -87,6 +87,13 @@ export type Database = {
             foreignKeyName: "artworks_artist_id_fkey";
             columns: ["artist_id"];
             isOneToOne: false;
+            referencedRelation: "artist_cards";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "artworks_artist_id_fkey";
+            columns: ["artist_id"];
+            isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
@@ -122,6 +129,13 @@ export type Database = {
             columns: ["artwork_id"];
             isOneToOne: false;
             referencedRelation: "artworks";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "cart_items_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "artist_cards";
             referencedColumns: ["id"];
           },
           {
@@ -188,6 +202,13 @@ export type Database = {
             foreignKeyName: "likes_user_id_fkey";
             columns: ["user_id"];
             isOneToOne: false;
+            referencedRelation: "artist_cards";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "likes_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
@@ -212,6 +233,7 @@ export type Database = {
       profiles: {
         Row: {
           avatar_path: string | null;
+          avatar_updated_at: string | null;
           bio: string | null;
           created_at: string;
           display_name: string;
@@ -222,6 +244,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           avatar_path?: string | null;
+          avatar_updated_at?: string | null;
           bio?: string | null;
           created_at?: string;
           display_name: string;
@@ -231,6 +254,7 @@ export type Database = {
         };
         Update: {
           avatar_path?: string | null;
+          avatar_updated_at?: string | null;
           bio?: string | null;
           created_at?: string;
           display_name?: string;
@@ -285,6 +309,13 @@ export type Database = {
             foreignKeyName: "reports_reporter_id_fkey";
             columns: ["reporter_id"];
             isOneToOne: false;
+            referencedRelation: "artist_cards";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reports_reporter_id_fkey";
+            columns: ["reporter_id"];
+            isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
@@ -292,6 +323,43 @@ export type Database = {
       };
     };
     Views: {
+      artist_cards: {
+        Row: {
+          artwork_count: number | null;
+          avatar_path: string | null;
+          avatar_updated_at: string | null;
+          bio: string | null;
+          created_at: string;
+          display_name: string;
+          handle: string;
+          id: string;
+          links: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          artwork_count?: never;
+          avatar_path?: string | null;
+          avatar_updated_at?: string | null;
+          bio?: string | null;
+          created_at?: string | null;
+          display_name?: string | null;
+          handle?: string | null;
+          id?: string | null;
+          links?: Json | null;
+        };
+        Update: {
+          artwork_count?: never;
+          avatar_path?: string | null;
+          avatar_updated_at?: string | null;
+          bio?: string | null;
+          created_at?: string | null;
+          display_name?: string | null;
+          handle?: string | null;
+          id?: string | null;
+          links?: Json | null;
+        };
+        Relationships: [];
+      };
       artwork_cards: {
         Row: {
           artist_handle: string;
@@ -313,6 +381,13 @@ export type Database = {
         };
         ComputedFields: never;
         Relationships: [
+          {
+            foreignKeyName: "artworks_artist_id_fkey";
+            columns: ["artist_id"];
+            isOneToOne: false;
+            referencedRelation: "artist_cards";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "artworks_artist_id_fkey";
             columns: ["artist_id"];
