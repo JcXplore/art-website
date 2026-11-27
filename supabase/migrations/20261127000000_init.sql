@@ -182,11 +182,15 @@ create policy "owner updates profile" on public.profiles
   for update to authenticated
   using (id = (select auth.uid())) with check (id = (select auth.uid()));
 
--- artworks: public read, owner writes
+-- artworks: public read. Inserts happen only server-side with the service role
+-- (which bypasses RLS), so storage paths and stored_bytes can't be forged.
+-- Owners may update only the editable metadata columns and may delete.
+revoke insert, update on public.artworks from anon, authenticated;
+grant update (title, description, medium, styles, price, currency, status, watermark)
+  on public.artworks to authenticated;
+
 create policy "artworks are public" on public.artworks
   for select to anon, authenticated using (true);
-create policy "owner inserts artwork" on public.artworks
-  for insert to authenticated with check (artist_id = (select auth.uid()));
 create policy "owner updates artwork" on public.artworks
   for update to authenticated
   using (artist_id = (select auth.uid())) with check (artist_id = (select auth.uid()));

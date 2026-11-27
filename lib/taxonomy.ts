@@ -2,9 +2,9 @@ export const MEDIUMS = [
   { value: 'digital_painting', label: 'Digital painting' },
   { value: 'illustration', label: 'Illustration' },
   { value: 'photography', label: 'Photography' },
-  { value: '3d_render', label: '3D render' },
+  { value: 'render_3d', label: '3D render' },
   { value: 'pixel_art', label: 'Pixel art' },
-  { value: 'collage', label: 'Collage / mixed media' },
+  { value: 'collage_mixed', label: 'Collage / mixed media' },
   { value: 'graphic_design', label: 'Graphic design' },
   { value: 'other', label: 'Other' },
 ] as const

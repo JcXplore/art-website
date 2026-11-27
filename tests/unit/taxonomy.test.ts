@@ -9,6 +9,12 @@ describe('taxonomy', () => {
       'Pixel art', 'Collage / mixed media', 'Graphic design', 'Other',
     ])
   })
+  it('uses medium values matching the DB enum', () => {
+    expect(MEDIUMS.map((m) => m.value)).toEqual([
+      'digital_painting', 'illustration', 'photography', 'render_3d',
+      'pixel_art', 'collage_mixed', 'graphic_design', 'other',
+    ])
+  })
   it('lists styles in order', () => {
     expect(STYLES.map((s) => s.label)).toEqual([
       'Abstract', 'Figurative', 'Portrait', 'Landscape', 'Surreal', 'Minimal',
