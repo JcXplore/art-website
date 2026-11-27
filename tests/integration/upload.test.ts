@@ -274,6 +274,50 @@ describe.skipIf(!process.env.SUPABASE_LOCAL)('upload flow (local Supabase)', () 
       expect(await listNames('originals', currentUser.id)).toEqual([`${target.artworkId}.jpg`])
     })
 
+    it('copes with a large catalogue: 150 old finalized originals + 1 orphan', async () => {
+      const user = await makeUser('orph_many')
+      const tiny = Buffer.from('x')
+      const ids = Array.from({ length: 150 }, () => crypto.randomUUID())
+      for (let i = 0; i < ids.length; i += 25) {
+        await Promise.all(
+          ids.slice(i, i + 25).map(async (id) => {
+            const { error } = await admin.storage
+              .from('originals')
+              .upload(`${user.id}/${id}.jpg`, tiny, { contentType: 'image/jpeg' })
+            if (error) throw error
+          }),
+        )
+      }
+      const { error } = await admin.from('artworks').insert(
+        ids.map((id) => ({
+          id,
+          artist_id: user.id,
+          title: 'Catalogue piece',
+          medium: 'other' as const,
+          status: 'not_for_sale' as const,
+          original_path: `${user.id}/${id}.jpg`,
+          preview_path: `${user.id}/${id}-preview.jpg`,
+          thumb_path: `${user.id}/${id}-thumb.jpg`,
+          stored_bytes: 1,
+        })),
+      )
+      if (error) throw error
+      const t = await orphan(user)
+
+      expect(await cleanupAbandonedOriginals(user.id, later(2 * HOUR))).toBe(1)
+      const left = await listNames('originals', user.id)
+      expect(left).toHaveLength(150)
+      expect(left).not.toContain(`${t.artworkId}.jpg`)
+
+      vi.useFakeTimers({ toFake: ['Date'], now: later(2 * HOUR) })
+      try {
+        currentUser = user
+        expect((await createUploadTarget({ type: 'image/jpeg', size: 1000 })).ok).toBe(true)
+      } finally {
+        vi.useRealTimers()
+      }
+    }, 60_000)
+
     it('createUploadTarget sweeps old orphans before checking quota', async () => {
       const user = await makeUser('orph_sweep')
       await orphan(user)
