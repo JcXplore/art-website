@@ -401,6 +401,16 @@ export type Database = {
     Functions: {
       artist_storage_used: { Args: { p_user: string }; Returns: number };
       artwork_like_count: { Args: { p_artwork: string }; Returns: number };
+      featured_artists: {
+        Args: { p_days?: number; p_limit?: number };
+        Returns: Database["public"]["Views"]["artist_cards"]["Row"][];
+        SetofOptions: { from: "*"; to: "artist_cards"; isOneToOne: false; isSetofReturn: true };
+      };
+      featured_artworks: {
+        Args: { p_days?: number; p_limit?: number };
+        Returns: Database["public"]["Views"]["artwork_cards"]["Row"][];
+        SetofOptions: { from: "*"; to: "artwork_cards"; isOneToOne: false; isSetofReturn: true };
+      };
     };
     Enums: {
       artwork_status: "for_sale" | "price_on_request" | "not_for_sale";
