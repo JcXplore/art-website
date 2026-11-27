@@ -18,9 +18,20 @@ export const signInSchema = z.object({
 
 export type SignUpInput = z.infer<typeof signUpSchema>
 
-/** Only same-site relative paths are allowed as post-auth redirect targets. */
+/**
+ * Only same-site relative paths are allowed as post-auth redirect targets.
+ * Browsers strip tabs/newlines and treat `\` as `/`, so "/\t/evil.com" would
+ * become "//evil.com"; reject control characters and backslashes outright,
+ * then make sure the path really resolves to our own origin.
+ */
 export function safeNext(next: unknown): string {
   if (typeof next !== 'string') return '/'
-  if (!next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\')) return '/'
+  // eslint-disable-next-line no-control-regex
+  if (!next.startsWith('/') || /[\x00-\x1f\x7f\\]/.test(next)) return '/'
+  try {
+    if (new URL(next, 'http://x').origin !== 'http://x') return '/'
+  } catch {
+    return '/'
+  }
   return next
 }

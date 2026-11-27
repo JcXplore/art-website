@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { signUpSchema } from '@/lib/auth/schema'
+import { safeNext, signUpSchema } from '@/lib/auth/schema'
 
 const valid = { email: 'jane@example.com', password: 'longenough', handle: 'jane_doe', displayName: 'Jane Doe' }
 
@@ -18,5 +18,36 @@ describe('signUpSchema', () => {
     expect(signUpSchema.safeParse({ ...valid, email: 'nope' }).success).toBe(false)
     expect(signUpSchema.safeParse({ ...valid, displayName: '' }).success).toBe(false)
     expect(signUpSchema.safeParse({ ...valid, displayName: 'x'.repeat(61) }).success).toBe(false)
+  })
+})
+
+describe('safeNext', () => {
+  it.each([
+    '/\t/evil.com',
+    '/\n/evil.com',
+    '/\r/evil.com',
+    '/\x00/evil.com',
+    '/\x7f/evil.com',
+    '/\\evil.com',
+    '/a\\b',
+    '//evil.com',
+    'https://evil.com',
+    'evil.com',
+    '',
+  ])('rejects %j', (next) => {
+    expect(safeNext(next)).toBe('/')
+  })
+
+  it('keeps a percent-encoded tab literal: it stays a same-origin path', () => {
+    expect(safeNext('/%09/evil.com')).toBe('/%09/evil.com')
+    expect(new URL(safeNext('/%09/evil.com'), 'https://site.test').origin).toBe('https://site.test')
+  })
+
+  it.each(['/', '/gallery?x=1', '/account/artworks', '/artwork/abc#top'])('accepts %j', (next) => {
+    expect(safeNext(next)).toBe(next)
+  })
+
+  it.each([undefined, null, 42, ['/gallery'], { next: '/' }])('returns / for non-string %j', (next) => {
+    expect(safeNext(next)).toBe('/')
   })
 })
