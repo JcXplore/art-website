@@ -13,8 +13,16 @@ export function ShareButton({ artworkId, title, imageUrl }: Props) {
 
   const pageUrl = () => `${process.env.NEXT_PUBLIC_SITE_URL || window.location.origin}/artwork/${artworkId}`
 
+  // Desktop browsers (e.g. Chrome on Windows, Safari on macOS) also have
+  // navigator.share, but their sheet is clunky with a mouse; use our menu there.
+  const nativeShare = () =>
+    typeof navigator !== 'undefined' &&
+    typeof navigator.share === 'function' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(pointer: coarse)').matches
+
   async function onClick() {
-    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+    if (nativeShare()) {
       try {
         await navigator.share({ title, url: pageUrl() })
       } catch {
