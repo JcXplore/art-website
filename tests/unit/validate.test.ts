@@ -91,3 +91,10 @@ describe('artworkFieldsSchema', () => {
     expect(artworkFieldsSchema.safeParse({ ...base, watermark: 'tiled' }).success).toBe(false)
   })
 })
+
+describe('artworkFieldsSchema error reporting', () => {
+  it('reports a missing price alongside other field errors', () => {
+    const r = artworkFieldsSchema.safeParse({ ...base, title: '', medium: '', price: undefined })
+    expect(r.error?.issues.map((i) => i.path[0]).sort()).toEqual(['medium', 'price', 'title'])
+  })
+})

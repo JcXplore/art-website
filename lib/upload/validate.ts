@@ -63,6 +63,9 @@ export const artworkFieldsSchema = z
     } else if (!hasAtMostTwoDecimals(p)) {
       ctx.addIssue({ code: 'custom', path: ['price'], message: 'Price can have at most 2 decimal places' })
     }
+  }, {
+    // Also check the price when other fields are invalid, so every error shows at once.
+    when: ({ value }) => typeof value === 'object' && value !== null,
   })
   .transform((v) => ({
     ...v,
