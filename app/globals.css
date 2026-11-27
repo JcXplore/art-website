@@ -157,3 +157,10 @@ h1, h2, h3, h4 { color: var(--heading); font-weight: 400; margin: 0; }
 .upload__status progress { flex: 1; accent-color: var(--heading); height: 4px; }
 .upload__submit { align-self: flex-start; }
 .upload__submit:disabled { opacity: 0.6; cursor: progress; }
+
+/* Plain text pages (legal placeholders, not-found, error, loading) */
+.prose { max-width: 720px; margin: 32px auto 80px; padding: 0 16px; display: flex; flex-direction: column; gap: 16px; align-items: flex-start; }
+.prose h1 { font-size: clamp(40px, 9vw, 64px); }
+.prose h2 { font-size: 28px; margin-top: 16px; }
+.prose p { margin: 0; overflow-wrap: anywhere; }
+.prose__notice { border: 1px solid var(--label); background: var(--cream-alt); padding: 12px 16px; font-style: italic; }
