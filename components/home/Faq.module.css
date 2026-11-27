@@ -18,3 +18,4 @@
 }
 .sign { flex: none; width: 24px; text-align: center; font-size: 26px; line-height: 1; }
 .answer p { margin: 0 0 24px; max-width: 62ch; }
+@media (max-width: 699px) { .faq { padding: 72px 16px 88px; } }

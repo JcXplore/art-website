@@ -1,0 +1,24 @@
+.forArtists { padding: 120px 48px; background: var(--cloud); }
+.title { font-size: clamp(48px, 8vw, 96px); text-align: center; margin-bottom: 64px; }
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 48px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+.step { border-top: 1px solid var(--heading); padding-top: 24px; }
+.step p { margin: 8px 0 0; max-width: 34ch; }
+.number { display: block; font-family: var(--font-display), serif; font-size: 56px; line-height: 1; color: var(--label); }
+.stepTitle { margin-top: 16px; font-family: var(--font-body), Georgia, serif; font-size: 28px; line-height: 1.2; }
+.cta { display: flex; justify-content: center; margin-top: 64px; }
+
+@media (max-width: 899px) {
+  .forArtists { padding: 88px 16px; }
+  .title { margin-bottom: 40px; }
+  .steps { grid-template-columns: minmax(0, 1fr); gap: 36px; max-width: 520px; }
+  .cta { margin-top: 48px; }
+  .cta :global(.btn) { width: 100%; max-width: 520px; }
+}

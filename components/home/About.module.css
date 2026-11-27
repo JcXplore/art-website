@@ -1,0 +1,20 @@
+.about {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 32px 64px;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 140px 48px 120px;
+}
+.title { font-size: clamp(64px, 11.7vw, 168px); letter-spacing: -0.01em; }
+.we, .are { display: block; }
+.are { padding-left: 1.1em; }
+.body { max-width: 520px; padding-bottom: 8px; }
+.body p { margin: 0 0 20px; }
+.body p:last-child { margin-bottom: 0; }
+.lead { font-style: italic; font-size: clamp(24px, 2.4vw, 32px); line-height: 1.25; color: var(--heading); }
+
+@media (max-width: 699px) {
+  .about { grid-template-columns: minmax(0, 1fr); padding: 96px 16px 72px; }
+}
