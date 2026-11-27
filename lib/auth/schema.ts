@@ -26,7 +26,6 @@ export type SignUpInput = z.infer<typeof signUpSchema>
  */
 export function safeNext(next: unknown): string {
   if (typeof next !== 'string') return '/'
-  // eslint-disable-next-line no-control-regex
   if (!next.startsWith('/') || /[\x00-\x1f\x7f\\]/.test(next)) return '/'
   try {
     if (new URL(next, 'http://x').origin !== 'http://x') return '/'
