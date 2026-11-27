@@ -36,7 +36,7 @@ export async function signUp(formData: FormData): Promise<AuthResult> {
     password,
     options: {
       data: { handle, display_name: displayName },
-      emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? ''}/auth/callback?next=${encodeURIComponent(
+      emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'}/auth/callback?next=${encodeURIComponent(
         safeNext(field(formData, 'next')),
       )}`,
     },
