@@ -12,4 +12,6 @@ export const siteConfig = {
   featuredWindowDays: 7,
   galleryPageSize: 24,
   maxStyles: 3,
+  contactEmail: 'hello@example.com',
+  social: { instagram: 'https://instagram.com/', whatsapp: 'https://wa.me/' },
 } as const

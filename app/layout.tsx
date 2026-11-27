@@ -1,7 +1,10 @@
 import type { Metadata } from 'next'
 import { Italiana, Cormorant_Garamond, Syncopate } from 'next/font/google'
 import { siteConfig } from '@/lib/config'
-import { SiteHeader } from '@/components/SiteHeader'
+import { Header } from '@/components/layout/Header'
+import { Footer } from '@/components/layout/Footer'
+import { CartProvider } from '@/lib/cart/CartProvider'
+import { getCurrentUser } from '@/lib/supabase/server'
 import './globals.css'
 
 const display = Italiana({ weight: '400', subsets: ['latin'], variable: '--font-display' })
@@ -18,12 +21,16 @@ export const metadata: Metadata = {
   description: siteConfig.description,
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const user = await getCurrentUser()
   return (
     <html lang="en" className={`${display.variable} ${body.variable} ${label.variable}`}>
       <body>
-        <SiteHeader />
-        {children}
+        <CartProvider>
+          <Header user={user} />
+          {children}
+          <Footer />
+        </CartProvider>
       </body>
     </html>
   )

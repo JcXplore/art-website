@@ -1,7 +1,33 @@
-import type { NextConfig } from "next";
+import type { NextConfig } from 'next'
+
+type Pattern = { protocol: 'http' | 'https'; hostname: string; port?: string; pathname: string }
+
+const storagePath = '/storage/v1/object/public/**'
+
+function storagePatterns(): Pattern[] {
+  const patterns: Pattern[] = [
+    { protocol: 'http', hostname: 'localhost', port: '54321', pathname: storagePath },
+    { protocol: 'http', hostname: '127.0.0.1', port: '54321', pathname: storagePath },
+  ]
+  const raw = process.env.NEXT_PUBLIC_SUPABASE_URL
+  if (raw) {
+    try {
+      const u = new URL(raw)
+      patterns.push({
+        protocol: u.protocol === 'https:' ? 'https' : 'http',
+        hostname: u.hostname,
+        ...(u.port ? { port: u.port } : {}),
+        pathname: storagePath,
+      })
+    } catch {
+      // ignore a malformed URL; the local patterns remain
+    }
+  }
+  return patterns
+}
 
 const nextConfig: NextConfig = {
-  /* config options here */
-};
+  images: { remotePatterns: storagePatterns() },
+}
 
-export default nextConfig;
+export default nextConfig
