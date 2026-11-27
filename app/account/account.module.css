@@ -15,7 +15,8 @@
 .sectionTitle { font-size: clamp(26px, 6vw, 36px); margin-bottom: 20px; }
 
 .avatarRow { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; }
-.avatarRow input[type='file'] { max-width: 100%; font-family: inherit; font-size: 16px; }
+.avatarRow input[type='file'] { max-width: 100%; min-height: 44px; padding: 0; border: 0; font-family: inherit; font-size: 16px; }
+.linkGroup legend { margin-bottom: 12px; }
 .linkRow { display: grid; grid-template-columns: 1fr; gap: 12px; }
 @media (min-width: 640px) { .linkRow { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); } }
 .counter { font-size: 15px; color: var(--label); margin: 4px 0 0; }

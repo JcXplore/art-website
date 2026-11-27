@@ -80,7 +80,8 @@ test('an artist edits and then deletes their own artwork', async ({ page }) => {
   const title = `Mine ${Date.now().toString(36)}`
   await page.getByLabel('Title').fill(title)
   await page.getByLabel('Medium').selectOption('illustration')
-  await page.getByLabel('Price (USD)').fill('30')
+  // Never for sale, so specs that pick a for-sale artwork can't race with this delete.
+  await page.getByLabel('Price on request').check()
   await page.getByRole('button', { name: 'Publish artwork' }).click()
   await expect(page).toHaveURL(/\/artwork\/[0-9a-f-]{36}$/, { timeout: 30_000 })
 
@@ -88,6 +89,7 @@ test('an artist edits and then deletes their own artwork', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'My artworks' })).toBeVisible()
   await page.getByRole('link', { name: `Edit ${title}` }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Edit artwork' })).toBeVisible()
+  await expect(page.getByLabel('Price on request')).toBeChecked()
   await page.getByLabel('Not for sale').check()
   await expect(page.getByLabel('Price (USD)')).toHaveCount(0)
   await page.getByLabel('Title').fill(`${title} renamed`)

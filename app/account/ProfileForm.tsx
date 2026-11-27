@@ -174,7 +174,7 @@ export function ProfileForm({ initial }: { initial: Initial }) {
           {err('bio')}
         </label>
 
-        <fieldset className="upload__fields">
+        <fieldset className={`upload__fields ${css.linkGroup}`}>
           <legend className="label">Links — up to {MAX_LINKS}, starting with https://</legend>
           {rows.map((r, i) => (
             <div key={i} className={css.linkRow}>

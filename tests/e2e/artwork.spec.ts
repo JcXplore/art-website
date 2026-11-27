@@ -1,7 +1,9 @@
 import { test, expect } from '@playwright/test'
 
+// A seeded artist's work: other specs upload and delete pieces, which would
+// race with the newest work in the gallery.
 async function firstArtworkHref(page: import('@playwright/test').Page) {
-  await page.goto('/gallery')
+  await page.goto('/artists/demo_ada')
   const link = page.locator('a[href^="/artwork/"]').first()
   return (await link.getAttribute('href'))!
 }
