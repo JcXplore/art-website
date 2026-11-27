@@ -16,6 +16,7 @@ vi.mock('@/lib/supabase/server', () => ({
 }))
 
 const { createUploadTarget, finalizeArtwork } = await import('@/lib/upload/actions')
+const { cleanupAbandonedOriginals } = await import('@/lib/upload/cleanup')
 
 const MB = 1024 * 1024
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL!
@@ -233,4 +234,57 @@ describe.skipIf(!process.env.SUPABASE_LOCAL)('upload flow (local Supabase)', () 
     expect(left).not.toContain(`${early.artworkId}.jpg`)
     expect(await listNames('previews', currentUser.id)).toEqual([])
   }, 60_000)
+
+  describe('cleanupAbandonedOriginals (R9)', () => {
+    const HOUR = 3600 * 1000
+    const later = (ms: number) => new Date(Date.now() + ms)
+
+    async function orphan(user: TestUser) {
+      currentUser = user
+      const t = await createUploadTarget({ type: 'image/jpeg', size: 20_000 })
+      if (!t.ok) throw new Error('target failed')
+      await browserUpload(t.path, t.token, await jpeg(1600, 1200), 'image/jpeg')
+      return t
+    }
+    const used = async (id: string) =>
+      Number((await admin.rpc('artist_storage_used', { p_user: id })).data)
+
+    it('removes an orphan original older than 1 hour, and quota drops', async () => {
+      const user = await makeUser('orph_old')
+      const t = await orphan(user)
+      const before = await used(user.id)
+      expect(before).toBeGreaterThan(0)
+      expect(await cleanupAbandonedOriginals(user.id, later(HOUR + 60_000))).toBe(1)
+      expect(await listNames('originals', user.id)).not.toContain(`${t.artworkId}.jpg`)
+      expect(await used(user.id)).toBe(0)
+    })
+
+    it('keeps an orphan original younger than 1 hour', async () => {
+      const user = await makeUser('orph_new')
+      const t = await orphan(user)
+      expect(await cleanupAbandonedOriginals(user.id, later(HOUR - 60_000))).toBe(0)
+      expect(await listNames('originals', user.id)).toEqual([`${t.artworkId}.jpg`])
+    })
+
+    it('never removes an original that belongs to an artwork', async () => {
+      currentUser = await makeUser('orph_kept')
+      const { target, result } = await uploadAndFinalize(await jpeg(1600, 1200), 'image/jpeg')
+      expect(result.ok).toBe(true)
+      expect(await cleanupAbandonedOriginals(currentUser.id, later(48 * HOUR))).toBe(0)
+      expect(await listNames('originals', currentUser.id)).toEqual([`${target.artworkId}.jpg`])
+    })
+
+    it('createUploadTarget sweeps old orphans before checking quota', async () => {
+      const user = await makeUser('orph_sweep')
+      await orphan(user)
+      vi.useFakeTimers({ toFake: ['Date'], now: later(2 * HOUR) })
+      try {
+        currentUser = user
+        expect((await createUploadTarget({ type: 'image/jpeg', size: 1000 })).ok).toBe(true)
+      } finally {
+        vi.useRealTimers()
+      }
+      expect(await listNames('originals', user.id)).toEqual([])
+    })
+  })
 })

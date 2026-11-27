@@ -7,6 +7,7 @@ import { InvalidImageError, renderDerivatives, type InvalidImageCode } from '@/l
 import { artworkFieldsSchema, fieldErrorsOf, validateFileMeta } from './validate'
 import { quotaCheck } from './quota'
 import { derivativePaths, saveArtwork } from './store'
+import { cleanupAbandonedOriginals } from './cleanup'
 
 export type UploadTargetResult =
   | { ok: true; artworkId: string; path: string; token: string }
@@ -43,6 +44,8 @@ export async function createUploadTarget(meta: { type: string; size: number }): 
   const valid = validateFileMeta({ type, size })
   if (!valid.ok) return valid
 
+  // R9: uploads that were never finalized stop counting after an hour.
+  await cleanupAbandonedOriginals(user.id)
   const admin = createAdminSupabase()
   if (!quotaCheck(await storageUsed(admin, user.id), size).ok) return { ok: false, error: 'quota' }
 
