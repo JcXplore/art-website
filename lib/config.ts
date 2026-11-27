@@ -1,0 +1,15 @@
+export const siteConfig = {
+  name: '[Studio Name]',
+  description: 'An online gallery of original digital art, photography and illustration.',
+  currency: 'USD',
+  uploadMaxBytes: 10485760,
+  uploadMinLongSide: 1200,
+  artistStorageLimitBytes: 157286400,
+  previewLongSide: 1600,
+  thumbLongSide: 480,
+  featuredCount: 8,
+  featuredArtistsCount: 6,
+  featuredWindowDays: 7,
+  galleryPageSize: 24,
+  maxStyles: 3,
+} as const
