@@ -59,30 +59,36 @@ export async function updateProfile(formData: FormData): Promise<UpdateProfileRe
   })
   if (!parsed.success) return { ok: false, error: 'invalid', fieldErrors: profileErrorsOf(parsed.error) }
 
-  const update: {
-    display_name: string
-    bio: string | null
-    links: { label: string; url: string }[]
-    avatar_path?: string
-    avatar_updated_at?: string
-  } = { display_name: parsed.data.displayName, bio: parsed.data.bio, links: parsed.data.links }
+  // Clients may only write display_name, bio and links (column grants); the
+  // avatar columns are set with the admin client once the caller is verified.
+  const update = { display_name: parsed.data.displayName, bio: parsed.data.bio, links: parsed.data.links }
 
   const avatar = formData.get('avatar')
+  let avatarPath: string | null = null
+  let rendered: Buffer | null = null
   if (avatar instanceof Blob && avatar.size > 0) {
-    const rendered = await renderAvatar(avatar)
-    if (typeof rendered === 'string') return { ok: false, error: rendered }
-    const path = `${user.id}/avatar.jpg`
-    const { error } = await createAdminSupabase()
-      .storage.from('previews')
-      .upload(path, rendered, { contentType: 'image/jpeg', upsert: true, cacheControl: '31536000' })
-    if (error) throw new Error(`avatar upload failed: ${error.message}`)
-    update.avatar_path = path
-    update.avatar_updated_at = new Date().toISOString()
+    const result = await renderAvatar(avatar)
+    if (typeof result === 'string') return { ok: false, error: result }
+    rendered = result
+    avatarPath = `${user.id}/avatar.jpg`
   }
 
   const supabase = await createServerSupabase()
   const { error } = await supabase.from('profiles').update(update).eq('id', user.id)
   if (error) throw new Error(`profile update failed: ${error.message}`)
+
+  if (rendered && avatarPath) {
+    const admin = createAdminSupabase()
+    const { error: uploadError } = await admin
+      .storage.from('previews')
+      .upload(avatarPath, rendered, { contentType: 'image/jpeg', upsert: true, cacheControl: '31536000' })
+    if (uploadError) throw new Error(`avatar upload failed: ${uploadError.message}`)
+    const { error: avatarError } = await admin
+      .from('profiles')
+      .update({ avatar_path: avatarPath, avatar_updated_at: new Date().toISOString() })
+      .eq('id', user.id)
+    if (avatarError) throw new Error(`avatar update failed: ${avatarError.message}`)
+  }
   return { ok: true }
 }
 

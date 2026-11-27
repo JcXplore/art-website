@@ -33,7 +33,8 @@ select is((select like_count from public.artwork_cards where id = 'cccccccc-0000
 select is((select count(*) from public.likes), 0::bigint, 'anon cannot see who liked what');
 select is((select count(*) from public.profiles where handle in ('user_a', 'user_b')), 2::bigint, 'anon can read profiles');
 select is((select count(*) from public.checkout_waitlist), 0::bigint, 'anon cannot select checkout_waitlist');
-select lives_ok($$ insert into public.checkout_waitlist (email) values ('new@example.test') $$, 'anon can join the waitlist');
+select throws_ok($$ insert into public.checkout_waitlist (email) values ('new@example.test') $$,
+  '42501', null, 'anon cannot insert into the waitlist directly (server action uses the service role)');
 select lives_ok($$ insert into public.reports (artwork_id, reason) values ('cccccccc-0000-0000-0000-000000000001', 'spam') $$,
   'anon can file a report');
 select is((select count(*) from public.reports), 0::bigint, 'anon cannot read reports');
