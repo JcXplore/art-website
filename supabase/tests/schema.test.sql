@@ -65,7 +65,7 @@ select throws_ok(
              array[]::public.style[], 'not_for_sale', 'o', 'p', 't', 1) $$,
   '23514', null, 'title must not be empty');
 
--- storage usage + like count
+-- like count
 insert into public.artworks (id, artist_id, title, medium, styles, status, price, original_path, preview_path, thumb_path, width, height, stored_bytes)
 values
   ('aaaaaaaa-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'One', 'photography',
@@ -73,10 +73,16 @@ values
   ('aaaaaaaa-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'Two', 'photography',
    array[]::public.style[], 'not_for_sale', null, 'o2', 'p2', 't2', 1600, 1200, 500);
 
-select is(public.artist_storage_used('11111111-1111-1111-1111-111111111111'), 1500::bigint,
-  'artist_storage_used sums stored_bytes');
-select is(public.artist_storage_used('99999999-9999-9999-9999-999999999999'), 0::bigint,
-  'artist_storage_used is 0 for an artist with no works');
+select throws_ok(
+  $$ insert into public.artworks (artist_id, title, medium, styles, status, price, currency, original_path, preview_path, thumb_path, stored_bytes)
+     values ('11111111-1111-1111-1111-111111111111', 'Euro', 'illustration',
+             array[]::public.style[], 'for_sale', 10, 'EUR', 'o', 'p', 't', 1) $$,
+  '23514', null, 'currency must be USD');
+select throws_ok(
+  $$ insert into public.artworks (artist_id, title, medium, styles, status, price, original_path, preview_path, thumb_path, stored_bytes)
+     values ('11111111-1111-1111-1111-111111111111', 'Zero', 'illustration',
+             array[]::public.style[], 'not_for_sale', 0, 'o', 'p', 't', 1) $$,
+  '23514', null, 'a price, when set, must be positive');
 
 insert into public.likes (user_id, artwork_id)
 values ('11111111-1111-1111-1111-111111111111', 'aaaaaaaa-0000-0000-0000-000000000001');

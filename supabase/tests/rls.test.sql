@@ -2,7 +2,7 @@ begin;
 set local client_min_messages to warning;
 create extension if not exists pgtap with schema extensions;
 
-select plan(21);
+select plan(22);
 
 -- fixtures (as postgres, bypassing RLS)
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -66,6 +66,9 @@ set local role authenticated;
 set local request.jwt.claims to '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","role":"authenticated"}';
 
 select is((select count(*) from public.likes), 1::bigint, 'user A sees own likes');
+select throws_ok(
+  $$ insert into storage.objects (bucket_id, name, owner) values ('originals', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/own.png', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa') $$,
+  '42501', null, 'user A cannot upload originals directly, even into own folder (signed upload URLs only)');
 select throws_ok(
   $$ insert into storage.objects (bucket_id, name, owner) values ('originals', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb/x.png', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa') $$,
   '42501', null, 'user A cannot upload into user B''s originals folder');

@@ -42,7 +42,7 @@ create table public.artworks (
   medium        public.medium not null,
   styles        public.style[] not null default '{}' check (cardinality(styles) <= 3),
   price         numeric(10, 2),
-  currency      text not null default 'USD',
+  currency      text not null default 'USD' check (currency = 'USD'),
   status        public.artwork_status not null,
   watermark     public.watermark_mode not null default 'none',
   original_path text not null,
@@ -52,7 +52,8 @@ create table public.artworks (
   height        int,
   stored_bytes  bigint not null check (stored_bytes >= 0),
   created_at    timestamptz not null default now(),
-  constraint artworks_for_sale_needs_price check (status <> 'for_sale' or coalesce(price, 0) > 0)
+  constraint artworks_price_positive check (price is null or price > 0),
+  constraint artworks_for_sale_needs_price check (status <> 'for_sale' or price is not null)
 );
 
 create index artworks_artist_id_idx on public.artworks (artist_id);
@@ -116,16 +117,26 @@ create trigger on_auth_user_created
 -- ---------------------------------------------------------------------------
 -- Functions and the public card view
 -- ---------------------------------------------------------------------------
+-- Actual bytes stored for an artist (originals + previews/thumbs in their
+-- folder), so files without an artwork row still count against the quota.
+-- Only the artist themself or the service role get a real answer; anyone
+-- else gets 0.
 create function public.artist_storage_used(p_user uuid)
 returns bigint
 language sql
 stable
+security definer
 set search_path = ''
 as $$
-  select coalesce(sum(stored_bytes), 0)::bigint
-  from public.artworks
-  where artist_id = p_user;
+  select coalesce(sum((o.metadata ->> 'size')::bigint), 0)::bigint
+  from storage.objects o
+  where o.bucket_id in ('originals', 'previews')
+    and (storage.foldername(o.name))[1] = p_user::text
+    and (auth.role() = 'service_role' or p_user = auth.uid());
 $$;
+
+revoke execute on function public.artist_storage_used(uuid) from public, anon;
+grant execute on function public.artist_storage_used(uuid) to authenticated, service_role;
 
 -- Likes rows are owner-only under RLS, so a security-invoker view could not
 -- count them for anyone else. This definer function returns only the
@@ -237,13 +248,12 @@ values
   ('originals', 'originals', false, 10485760, array['image/jpeg', 'image/png']),
   ('previews',  'previews',  true,  null,     null);
 
--- originals: {userId}/{artworkId}.{jpg|png}, private to the owner
+-- originals: {userId}/{artworkId}.{jpg|png}, private to the owner.
+-- No insert policy: uploads go through signed upload URLs created server-side
+-- with the service role, after the quota check (artist_storage_used).
 create policy "owner reads originals" on storage.objects
   for select to authenticated
   using (bucket_id = 'originals' and (storage.foldername(name))[1] = (select auth.uid())::text);
-create policy "owner uploads originals" on storage.objects
-  for insert to authenticated
-  with check (bucket_id = 'originals' and (storage.foldername(name))[1] = (select auth.uid())::text);
 create policy "owner deletes originals" on storage.objects
   for delete to authenticated
   using (bucket_id = 'originals' and (storage.foldername(name))[1] = (select auth.uid())::text);
