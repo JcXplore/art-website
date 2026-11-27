@@ -10,7 +10,8 @@
     "test": "vitest run",
     "test:db": "supabase test db",
     "e2e": "playwright test --trace off",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "seed:artworks": "tsx --conditions=react-server scripts/seed-artworks.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -39,6 +40,7 @@
     "eslint-config-next": "15.5.29",
     "jsdom": "^31.0.1",
     "supabase": "^3.4.0",
+    "tsx": "^4.23.15",
     "typescript": "^5",
     "vitest": "^5.1.2"
   }

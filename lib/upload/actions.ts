@@ -6,6 +6,7 @@ import { getCurrentUser } from '@/lib/supabase/server'
 import { InvalidImageError, renderDerivatives, type InvalidImageCode } from '@/lib/images/preview'
 import { artworkFieldsSchema, fieldErrorsOf, validateFileMeta } from './validate'
 import { quotaCheck } from './quota'
+import { derivativePaths, saveArtwork } from './store'
 
 export type UploadTargetResult =
   | { ok: true; artworkId: string; path: string; token: string }
@@ -75,8 +76,7 @@ export async function finalizeArtwork(input: {
   const { data: existing } = await admin.from('artworks').select('id').eq('id', artworkId).maybeSingle()
   if (existing) return { ok: false, error: 'auth' }
 
-  const previewPath = `${user.id}/${artworkId}-preview.jpg`
-  const thumbPath = `${user.id}/${artworkId}-thumb.jpg`
+  const { previewPath, thumbPath } = derivativePaths(user.id, artworkId)
   const cleanup = async () => {
     await admin.storage.from('originals').remove([path])
     await admin.storage.from('previews').remove([previewPath, thumbPath])
@@ -107,34 +107,14 @@ export async function finalizeArtwork(input: {
       return await fail(e instanceof InvalidImageError ? e.code : 'not_image')
     }
 
-    const previews = admin.storage.from('previews')
-    const opts = { contentType: 'image/jpeg', upsert: true, cacheControl: '31536000' }
-    for (const [p, body] of [
-      [previewPath, rendered.preview],
-      [thumbPath, rendered.thumb],
-    ] as const) {
-      const { error } = await previews.upload(p, body, opts)
-      if (error) throw new Error(`preview upload failed: ${error.message}`)
-    }
-
-    const { error: insertError } = await admin.from('artworks').insert({
-      id: artworkId,
-      artist_id: user.id,
-      title: fields.title,
-      description: fields.description,
-      medium: fields.medium,
-      styles: fields.styles,
-      status: fields.status,
-      price: fields.price,
-      watermark: fields.watermark,
-      original_path: path,
-      preview_path: previewPath,
-      thumb_path: thumbPath,
-      width: rendered.width,
-      height: rendered.height,
-      stored_bytes: original.length + rendered.preview.length + rendered.thumb.length,
+    await saveArtwork(admin, {
+      userId: user.id,
+      artworkId,
+      originalPath: path,
+      originalBytes: original.length,
+      rendered,
+      fields,
     })
-    if (insertError) throw new Error(`artwork insert failed: ${insertError.message}`)
     return { ok: true, id: artworkId }
   } catch (e) {
     await cleanup()

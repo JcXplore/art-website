@@ -27,7 +27,7 @@ values ('originals', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/cccccccc-0000-0000-00
 set local role anon;
 set local request.jwt.claims to '{"role":"anon"}';
 
-select is((select count(*) from public.artwork_cards), 2::bigint, 'anon can select artwork_cards');
+select is((select count(*) from public.artwork_cards where artist_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'), 2::bigint, 'anon can select artwork_cards');
 select is((select like_count from public.artwork_cards where id = 'cccccccc-0000-0000-0000-000000000001'), 1::bigint,
   'anon sees like_count through the view');
 select is((select count(*) from public.likes), 0::bigint, 'anon cannot see who liked what');
