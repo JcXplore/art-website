@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Italiana, Cormorant_Garamond, Syncopate } from 'next/font/google'
 import { siteConfig } from '@/lib/config'
+import { SiteHeader } from '@/components/SiteHeader'
 import './globals.css'
 
 const display = Italiana({ weight: '400', subsets: ['latin'], variable: '--font-display' })
@@ -20,7 +21,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${display.variable} ${body.variable} ${label.variable}`}>
-      <body>{children}</body>
+      <body>
+        <SiteHeader />
+        {children}
+      </body>
     </html>
   )
 }
