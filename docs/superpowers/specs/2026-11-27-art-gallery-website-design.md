@@ -1,6 +1,6 @@
 # Art Gallery Website — Design
 
-Status: draft for owner approval · 2026-11-27
+Status: draft for owner approval · 2026-11-27 (rev 2: buying model + upload limits decided)
 
 ## 1. Intent — what this is and why
 
@@ -40,8 +40,10 @@ site feels like a gallery, not a template.
 
 **Non-goals (later)**
 - Real purchasing: checkout, payments, payouts to artists, downloads of
-  originals after purchase. The cart and data model are built so this only
-  replaces the checkout step.
+  originals after purchase. **Decided model: a purchase buys an unlimited
+  digital copy** — anyone can buy the same artwork, nothing is ever "sold
+  out", no editions (limited editions may come much later). The cart and data
+  model are built for this so buying only replaces the checkout step.
 - Comments, following artists, messaging.
 - File types other than JPG/PNG.
 - Admin curation tools (featured content is automatic).
@@ -53,7 +55,17 @@ site feels like a gallery, not a template.
 - Home page looks empty in the early weeks.
 
 ## 3. Constraints
-- Images are **JPG/PNG only**, max **30 MB**, min **1200 px** on the long side.
+- Images are **JPG/PNG only**, max **10 MB**, min **1200 px** on the long side
+  (owner chose to stay on the free tier longer; raise later if needed).
+- **Per-artist storage limit** (originals + previews): **150 MB**, kept in one
+  config value. Upload form shows usage and blocks uploads past the limit.
+  *(Builder's-default number chosen by Claude; owner can change it.)*
+- Supabase free tier ≈ 1 GB storage total → watch usage; moving to the paid
+  plan is a later decision.
+- Vercel function request bodies are limited (~4.5 MB), so **uploads go
+  directly from the browser to Supabase Storage** (signed upload URL), and the
+  preview/thumbnail is generated afterwards (server action or Edge Function
+  reading from storage).
 - Fonts must be free (Google Fonts); BOYD's Canela/Adieu/Love are licensed.
 - The Creation of Adam image is public domain, sourced from Wikimedia Commons
   (`Michelangelo_-_Creation_of_Adam_(cropped).jpg`), stored in the repo.
@@ -138,8 +150,9 @@ Reference mockups: https://claude.ai/artifact/8Brx5t2F5HMHPp98wiZxRi —
 - **Liked**: the user's liked artworks (their inspiration board).
 
 ### Upload
-- Fields: image (JPG/PNG, ≤30 MB, ≥1200 px long side), title, description,
-  medium + style tags, optional price, availability status (`for sale` with
+- Fields: image (JPG/PNG, ≤10 MB, ≥1200 px long side), title, description,
+  **medium** (exactly one, fixed list), **style** (up to three, fixed list),
+  optional price, availability status (`for sale` with
   price / `price on request` / `not for sale`), optional watermark (none /
   faint corner mark with artist name).
 - Goes **live immediately** (no approval queue).
@@ -148,6 +161,8 @@ Reference mockups: https://claude.ai/artifact/8Brx5t2F5HMHPp98wiZxRi —
 - Add/remove; shows listed prices and total.
 - Only pieces with a price can be added; others show "Price on request" or
   "Not for sale".
+- One line per artwork, **no quantity** (buying one copy is the only option);
+  adding the same piece again does nothing.
 - Works signed-out (stored in browser) and merges into the account on sign-in.
 - Checkout button reads **"Checkout coming soon"** and collects an email to
   notify when buying opens.
@@ -176,15 +191,24 @@ Reference mockups: https://claude.ai/artifact/8Brx5t2F5HMHPp98wiZxRi —
 
 ## 8. Data (sketch — builder may refine)
 - `profiles` (id = auth user, display name, handle, bio, avatar, links)
-- `artworks` (id, artist_id, title, description, medium, style tags, price,
-  currency, status, watermark, original_path, preview_path, thumb_path,
-  width, height, created_at)
+- `artworks` (id, artist_id, title, description, medium, styles[], price,
+  currency, status [`for_sale` | `price_on_request` | `not_for_sale`],
+  watermark, original_path, preview_path, thumb_path, width, height,
+  file_bytes, created_at) — no sold/edition fields (unlimited copies).
+- Medium and style values come from fixed lists (Postgres enum or lookup
+  table — builder's call).
 - `likes` (user_id, artwork_id, created_at) — unique pair
 - `cart_items` (user_id, artwork_id, added_at)
 - `checkout_waitlist` (email, created_at)
 - `reports` (artwork_id, reporter_id nullable, reason, note, created_at)
 - Row-level security: artists edit only their own artworks/profile; likes and
   cart only by their owner; everything public is read-only to visitors.
+
+## 8b. Tag lists (Claude's call — owner may edit)
+- **Medium** (one): Digital painting, Illustration, Photography, 3D render,
+  Pixel art, Collage / mixed media, Graphic design, Other.
+- **Style** (up to three): Abstract, Figurative, Portrait, Landscape,
+  Surreal, Minimal, Fantasy, Classical, Pop, Dark, Botanical, Architectural.
 
 ## 9. Left to the builder
 - Project structure, component breakdown, testing approach.
