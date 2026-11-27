@@ -16,6 +16,17 @@ export const signInSchema = z.object({
   password: z.string().min(1, 'Enter your password'),
 })
 
+export const forgotPasswordSchema = z.object({
+  email: z.string().trim().email('Enter a valid email address'),
+})
+
+export const resetPasswordSchema = z
+  .object({
+    password: z.string().min(8, 'Password must be at least 8 characters'),
+    confirm: z.string(),
+  })
+  .refine((v) => v.password === v.confirm, { message: 'The passwords don’t match', path: ['confirm'] })
+
 export type SignUpInput = z.infer<typeof signUpSchema>
 
 /**

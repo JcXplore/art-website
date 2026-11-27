@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { safeNext, signUpSchema } from '@/lib/auth/schema'
+import { forgotPasswordSchema, resetPasswordSchema, safeNext, signUpSchema } from '@/lib/auth/schema'
 
 const valid = { email: 'jane@example.com', password: 'longenough', handle: 'jane_doe', displayName: 'Jane Doe' }
 
@@ -49,5 +49,25 @@ describe('safeNext', () => {
 
   it.each([undefined, null, 42, ['/gallery'], { next: '/' }])('returns / for non-string %j', (next) => {
     expect(safeNext(next)).toBe('/')
+  })
+})
+
+describe('password reset schemas', () => {
+  it('forgotPasswordSchema needs a valid email', () => {
+    expect(forgotPasswordSchema.safeParse({ email: ' jane@example.com ' })).toMatchObject({
+      success: true,
+      data: { email: 'jane@example.com' },
+    })
+    expect(forgotPasswordSchema.safeParse({ email: 'nope' }).success).toBe(false)
+  })
+
+  it('resetPasswordSchema needs 8+ characters and a matching confirmation', () => {
+    expect(resetPasswordSchema.safeParse({ password: '12345678', confirm: '12345678' }).success).toBe(true)
+    const short = resetPasswordSchema.safeParse({ password: '1234567', confirm: '1234567' })
+    expect(short.success).toBe(false)
+    expect(short.error?.issues[0].message).toBe('Password must be at least 8 characters')
+    const mismatch = resetPasswordSchema.safeParse({ password: '12345678', confirm: '12345679' })
+    expect(mismatch.success).toBe(false)
+    expect(mismatch.error?.issues[0].message).toBe('The passwords don’t match')
   })
 })

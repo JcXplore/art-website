@@ -8,9 +8,18 @@ vi.mock('next/navigation', () => ({ redirect: (u: string) => redirect(u) }))
 
 const signUpMock = vi.fn()
 const signInMock = vi.fn()
+const resetMock = vi.fn()
+const updateUserMock = vi.fn()
+const getUserMock = vi.fn()
 vi.mock('@/lib/supabase/server', () => ({
   createServerSupabase: async () => ({
-    auth: { signUp: signUpMock, signInWithPassword: signInMock },
+    auth: {
+      signUp: signUpMock,
+      signInWithPassword: signInMock,
+      resetPasswordForEmail: resetMock,
+      updateUser: updateUserMock,
+      getUser: getUserMock,
+    },
   }),
 }))
 let taken = false
@@ -24,7 +33,7 @@ vi.mock('@/lib/supabase/admin', () => ({
   }),
 }))
 
-import { signUp, signIn } from '@/lib/auth/actions'
+import { signUp, signIn, requestPasswordReset, updatePassword } from '@/lib/auth/actions'
 
 function fd(o: Record<string, string>) {
   const f = new FormData()
@@ -38,6 +47,9 @@ beforeEach(() => {
   taken = false
   signUpMock.mockResolvedValue({ data: { session: {} }, error: null })
   signInMock.mockResolvedValue({ error: null })
+  resetMock.mockResolvedValue({ data: {}, error: null })
+  updateUserMock.mockResolvedValue({ data: {}, error: null })
+  getUserMock.mockResolvedValue({ data: { user: { id: 'u1' } }, error: null })
 })
 
 describe('signUp', () => {
@@ -78,5 +90,62 @@ describe('signIn', () => {
     await expect(signIn(fd({ email: 'a@b.co', password: 'x', next: '/account/likes' }))).rejects.toThrow(
       'REDIRECT:/account/likes',
     )
+  })
+})
+
+describe('requestPasswordReset', () => {
+  const neutral = { notice: 'If that email has an account, we’ve sent a reset link.' }
+
+  it('sends a reset link that comes back through the callback to /reset-password', async () => {
+    expect(await requestPasswordReset(fd({ email: ' jane@example.com ' }))).toEqual(neutral)
+    expect(resetMock).toHaveBeenCalledWith('jane@example.com', {
+      redirectTo: 'http://localhost:3000/auth/callback?next=%2Freset-password',
+    })
+  })
+
+  it('answers the same whether or not the email has an account (no enumeration)', async () => {
+    resetMock.mockResolvedValue({ data: null, error: { message: 'User not found', status: 400 } })
+    expect(await requestPasswordReset(fd({ email: 'nobody@example.com' }))).toEqual(neutral)
+    resetMock.mockRejectedValue(new Error('network'))
+    expect(await requestPasswordReset(fd({ email: 'nobody@example.com' }))).toEqual(neutral)
+  })
+
+  it('rejects a malformed email without calling Supabase', async () => {
+    expect(await requestPasswordReset(fd({ email: 'nope' }))).toEqual({ error: 'Enter a valid email address' })
+    expect(resetMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('updatePassword', () => {
+  it('updates the password and goes to the account page', async () => {
+    await expect(updatePassword(fd({ password: 'new-password-1', confirm: 'new-password-1' }))).rejects.toThrow(
+      'REDIRECT:/account',
+    )
+    expect(updateUserMock).toHaveBeenCalledWith({ password: 'new-password-1' })
+  })
+
+  it('needs a signed-in session (from the reset link)', async () => {
+    getUserMock.mockResolvedValue({ data: { user: null }, error: null })
+    await expect(updatePassword(fd({ password: 'new-password-1', confirm: 'new-password-1' }))).rejects.toThrow(
+      'REDIRECT:/sign-in?next=%2Freset-password',
+    )
+    expect(updateUserMock).not.toHaveBeenCalled()
+  })
+
+  it('validates length and confirmation', async () => {
+    expect(await updatePassword(fd({ password: 'short', confirm: 'short' }))).toEqual({
+      error: 'Password must be at least 8 characters',
+    })
+    expect(await updatePassword(fd({ password: 'new-password-1', confirm: 'other-password' }))).toEqual({
+      error: 'The passwords don’t match',
+    })
+    expect(updateUserMock).not.toHaveBeenCalled()
+  })
+
+  it('reports a refused update in plain language', async () => {
+    updateUserMock.mockResolvedValue({ data: null, error: { message: 'New password should be different', code: 'same_password' } })
+    expect(await updatePassword(fd({ password: 'new-password-1', confirm: 'new-password-1' }))).toEqual({
+      error: 'Choose a password you haven’t used for this account before.',
+    })
   })
 })

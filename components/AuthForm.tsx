@@ -11,15 +11,18 @@ export function AuthForm({
   action,
   next,
   notice,
+  linkError,
 }: {
   mode: Mode
   action: (fd: FormData) => Promise<AuthResult>
   next: string
   notice?: string
+  /** Shown until the form is submitted, e.g. when an email link failed. */
+  linkError?: string
 }) {
   const [state, formAction, pending] = useActionState(
-    async (_prev: AuthResult, fd: FormData) => (await action(fd)) ?? {},
-    {} as AuthResult,
+    async (_prev: AuthResult & { submitted?: boolean }, fd: FormData) => ({ ...((await action(fd)) ?? {}), submitted: true }),
+    {} as AuthResult & { submitted?: boolean },
   )
   const up = mode === 'sign-up'
   const other = `${up ? '/sign-in' : '/sign-up'}?next=${encodeURIComponent(next)}`
@@ -56,15 +59,20 @@ export function AuthForm({
             autoComplete={up ? 'new-password' : 'current-password'}
           />
         </label>
-        {state.error && (
+        {(state.error || (!state.submitted && linkError)) && (
           <p role="alert" className="auth__error">
-            {state.error}
+            {state.error || linkError}
           </p>
         )}
         <button className="btn btn--solid" type="submit" disabled={pending}>
           {up ? 'Create account' : 'Sign in'}
         </button>
       </form>
+      {!up && (
+        <p className="auth__alt">
+          <Link href="/forgot-password">Forgot your password?</Link>
+        </p>
+      )}
       <p className="auth__alt">
         {up ? 'Already have an account? ' : 'New here? '}
         <Link href={other}>{up ? 'Sign in' : 'Create an account'}</Link>

@@ -2,7 +2,7 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import type { Database } from './types'
 
-const PROTECTED = [/^\/upload(\/|$)/, /^\/account(\/|$)/]
+const PROTECTED = [/^\/upload(\/|$)/, /^\/account(\/|$)/, /^\/reset-password(\/|$)/]
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request })

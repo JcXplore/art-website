@@ -37,7 +37,7 @@ async function check(page: Page, path: string) {
   await page.setViewportSize({ width: 1280, height: 720 })
 }
 
-const publicPaths = ['/', '/gallery', '/artists', '/cart', '/sign-in', '/privacy', '/terms']
+const publicPaths = ['/', '/gallery', '/artists', '/cart', '/sign-in', '/forgot-password', '/privacy', '/terms']
 for (const path of publicPaths) {
   test(`a11y and 360px layout: ${path}`, async ({ page }) => {
     await check(page, path)

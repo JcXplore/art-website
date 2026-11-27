@@ -11,7 +11,7 @@ Next.js 15 + Supabase.
 npm i
 npx supabase start
 cp .env.example .env.local     # fill in the keys printed by `npx supabase status`
-npx supabase db reset          # applies the four migrations in supabase/migrations and the demo seed.sql
+npx supabase db reset          # applies the migrations in supabase/migrations and the demo seed.sql
 npm run seed:artworks          # optional demo artworks, see below
 npm run dev                    # http://localhost:3000
 ```
@@ -34,9 +34,16 @@ To run one Playwright spec: `npx playwright test tests/e2e/a11y.spec.ts --trace 
 ## Deploy
 
 1. Create a Supabase project, then `npx supabase link --project-ref <ref>` and `npx supabase db push`
-   (applies all four migrations: init, newsletter, artists, featured).
+   (applies all migrations: init, newsletter, artists, featured, hardening, pending_uploads).
 2. In Supabase Auth settings, enable email confirmations, set the Site URL to `https://<domain>` and add the
-   redirect URL `https://<domain>/auth/callback`.
+   redirect URL `https://<domain>/auth/callback` (it is used for both sign-up confirmations and password
+   resets).
+   **Set up custom SMTP before inviting real users.** Hosted Supabase's built-in email sender is for testing
+   only: it sends a handful of emails per hour and only to your project's team members. Configure a
+   provider such as Resend or Postmark under Authentication → Emails → SMTP Settings, using a sender on
+   your own domain. Confirmation and password-reset links must be opened in the same browser the request
+   was made from (the sign-in flow keeps a one-time code there); a link opened elsewhere lands on the
+   sign-in page with a "That link didn't work" message.
 3. Create a Vercel project from the GitHub repo with four environment variables:
    `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and
    `NEXT_PUBLIC_SITE_URL`. **Production must set `NEXT_PUBLIC_SITE_URL` to the real domain**
