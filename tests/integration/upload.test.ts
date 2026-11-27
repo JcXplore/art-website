@@ -177,6 +177,11 @@ describe.skipIf(!process.env.SUPABASE_LOCAL)('upload flow (local Supabase)', () 
       fields,
     })
     expect(own).toEqual({ ok: false, error: 'auth' })
+    // A non-UUID artwork id is refused cleanly, not thrown.
+    expect(await finalizeArtwork({ artworkId: '(', path: `${currentUser.id}/(.jpg`, fields })).toEqual({
+      ok: false,
+      error: 'auth',
+    })
     expect(await listNames('originals', victim.id)).toEqual([`${vTarget.artworkId}.jpg`])
   })
 

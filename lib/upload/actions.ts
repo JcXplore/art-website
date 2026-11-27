@@ -38,14 +38,16 @@ async function storageUsed(admin: Admin, userId: string): Promise<number> {
 export async function createUploadTarget(meta: { type: string; size: number }): Promise<UploadTargetResult> {
   const user = await getCurrentUser()
   if (!user) return { ok: false, error: 'auth' }
-  const valid = validateFileMeta({ type: String(meta?.type), size: Number(meta?.size) })
+  const type = String(meta?.type)
+  const size = Number(meta?.size)
+  const valid = validateFileMeta({ type, size })
   if (!valid.ok) return valid
 
   const admin = createAdminSupabase()
-  if (!quotaCheck(await storageUsed(admin, user.id), meta.size).ok) return { ok: false, error: 'quota' }
+  if (!quotaCheck(await storageUsed(admin, user.id), size).ok) return { ok: false, error: 'quota' }
 
   const artworkId = randomUUID()
-  const path = `${user.id}/${artworkId}.${meta.type === 'image/png' ? 'png' : 'jpg'}`
+  const path = `${user.id}/${artworkId}.${type === 'image/png' ? 'png' : 'jpg'}`
   const { data, error } = await admin.storage.from('originals').createSignedUploadUrl(path)
   if (error || !data) throw new Error(`createSignedUploadUrl failed: ${error?.message}`)
   return { ok: true, artworkId, path, token: data.token }
@@ -66,8 +68,8 @@ export async function finalizeArtwork(input: {
   if (!user) return { ok: false, error: 'auth' }
   const artworkId = typeof input?.artworkId === 'string' ? input.artworkId : ''
   const path = typeof input?.path === 'string' ? input.path : ''
-  const ownPath = new RegExp(`^${user.id}/${artworkId}\\.(jpg|png)$`)
-  if (!UUID.test(artworkId) || !path.startsWith(`${user.id}/`) || !ownPath.test(path)) {
+  const ownPaths = ['jpg', 'png'].map((ext) => `${user.id}/${artworkId}.${ext}`)
+  if (!UUID.test(artworkId) || !path.startsWith(`${user.id}/`) || !ownPaths.includes(path)) {
     return { ok: false, error: 'auth' }
   }
 
