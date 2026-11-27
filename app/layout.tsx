@@ -17,6 +17,7 @@ const body = Cormorant_Garamond({
 const label = Syncopate({ weight: ['400', '700'], subsets: ['latin'], variable: '--font-label' })
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
   title: siteConfig.name,
   description: siteConfig.description,
 }

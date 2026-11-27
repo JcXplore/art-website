@@ -108,3 +108,37 @@ export async function getGalleryPage(
   const items = (data ?? []).flatMap((row) => toArtworkCard(row) ?? [])
   return { items, total, pageCount: Math.ceil(total / size) }
 }
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+export type ArtworkDetail = ArtworkCard & { description: string | null; artistBio: string | null }
+
+/** One artwork with its description and the artist's bio; null for unknown or malformed ids. */
+export async function getArtwork(id: string): Promise<ArtworkDetail | null> {
+  if (!UUID_RE.test(id)) return null
+  const supabase = await createServerSupabase()
+  const { data: row, error } = await supabase.from('artwork_cards').select('*').eq('id', id).maybeSingle()
+  if (error) throw error
+  const card = row ? toArtworkCard(row) : null
+  if (!card) return null
+  const [{ data: art }, { data: profile }] = await Promise.all([
+    supabase.from('artworks').select('description').eq('id', id).maybeSingle(),
+    supabase.from('profiles').select('bio').eq('id', card.artistId).maybeSingle(),
+  ])
+  return { ...card, description: art?.description ?? null, artistBio: profile?.bio ?? null }
+}
+
+/** Up to `limit` other artworks by the same artist, newest first. */
+export async function getMoreFromArtist(artistId: string, excludeId: string, limit = 4): Promise<ArtworkCard[]> {
+  const supabase = await createServerSupabase()
+  const { data, error } = await supabase
+    .from('artwork_cards')
+    .select('*')
+    .eq('artist_id', artistId)
+    .neq('id', excludeId)
+    .order('created_at', { ascending: false })
+    .order('id')
+    .limit(limit)
+  if (error) throw error
+  return (data ?? []).flatMap((r) => toArtworkCard(r) ?? [])
+}

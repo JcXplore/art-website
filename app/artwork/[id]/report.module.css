@@ -1,0 +1,26 @@
+.trigger {
+  align-self: flex-start; min-height: 44px; padding: 0; background: none; border: 0; cursor: pointer;
+  color: var(--label); font-family: var(--font-label), sans-serif; font-size: 11px; letter-spacing: 0.12em;
+  text-transform: uppercase; text-decoration: underline; text-underline-offset: 4px;
+}
+.trigger:hover { color: var(--darkest); }
+.trigger:focus-visible, .textarea:focus-visible { outline: 2px solid var(--heading); outline-offset: 2px; }
+.dialog {
+  width: min(480px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; padding: 24px;
+  background: var(--cream-alt); color: var(--ink); border: 1px solid var(--heading); border-radius: 0;
+}
+.dialog::backdrop { background: rgba(43, 32, 28, 0.55); }
+.title { font-size: 36px; margin-bottom: 20px; }
+.body { display: flex; flex-direction: column; gap: 20px; }
+.body p { margin: 0; }
+.fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.fieldset legend { padding: 0; margin-bottom: 6px; }
+.radio { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.radio input { width: 20px; height: 20px; accent-color: var(--heading); margin: 0; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.textarea {
+  width: 100%; padding: 10px 12px; background: var(--cream); color: var(--ink); border: 1px solid var(--heading);
+  border-radius: 0; font-family: var(--font-body), Georgia, serif; font-size: 18px; resize: vertical;
+}
+.error { color: #8a2f1f; }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; }
