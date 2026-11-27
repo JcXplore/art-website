@@ -1,0 +1,26 @@
+.page { max-width: 1400px; margin: 32px auto 80px; padding: 0 16px; }
+.page > h1 { font-size: clamp(40px, 9vw, 72px); margin-bottom: 12px; }
+.intro { margin: 0 0 32px; }
+
+.directory { list-style: none; margin: 0; padding: 0; display: grid; gap: 32px 24px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.artistLink {
+  display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px 8px; text-align: center;
+  color: var(--heading); text-decoration: none; min-width: 0;
+}
+.artistLink:hover .name { text-decoration: underline; }
+.artistLink:focus-visible { outline: 2px solid var(--heading); outline-offset: 2px; }
+.name { font-size: 22px; line-height: 1.2; overflow-wrap: anywhere; }
+.empty { padding: 48px 0; font-size: 22px; }
+
+.profile { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; margin-bottom: 56px; max-width: 760px; }
+.profileHead { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; min-width: 0; }
+.profileName { font-size: clamp(40px, 10vw, 80px); overflow-wrap: anywhere; min-width: 0; }
+.bio { margin: 0; white-space: pre-line; overflow-wrap: anywhere; font-size: 21px; }
+.links { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.links a { max-width: 100%; overflow-wrap: anywhere; }
+.worksTitle { font-size: clamp(28px, 6vw, 44px); margin-bottom: 24px; }
+
+.grid { column-count: 1; column-gap: 24px; }
+@media (min-width: 560px) { .grid { column-count: 2; } }
+@media (min-width: 880px) { .grid { column-count: 3; } }
+@media (min-width: 1200px) { .grid { column-count: 4; } }
