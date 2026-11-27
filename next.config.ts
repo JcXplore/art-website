@@ -30,8 +30,17 @@ const nextConfig: NextConfig = {
   images: { remotePatterns: storagePatterns() },
   // Avatars (≤ 2 MB) are posted to a server action; the default limit is 1 MB.
   experimental: { serverActions: { bodySizeLimit: '3mb' } },
-  // The watermark font is read from disk at runtime; ship it with every server function.
-  outputFileTracingIncludes: { '/**': ['./assets/fonts/**'] },
+  // Files the bundler's tracer misses, shipped with every server function:
+  // - the watermark font, read from disk at runtime;
+  // - sharp's native binary and libvips, which sharp loads via a dynamic require
+  //   the tracer can't follow (without them sharp fails to load on Vercel).
+  outputFileTracingIncludes: {
+    '/**': [
+      './assets/fonts/**',
+      './node_modules/@img/sharp-linux-x64/**',
+      './node_modules/@img/sharp-libvips-linux-x64/**',
+    ],
+  },
 }
 
 export default nextConfig
