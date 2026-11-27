@@ -4,6 +4,7 @@ import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest'
 import sharp from 'sharp'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/lib/supabase/types'
+import { siteConfig } from '@/lib/config'
 
 // Next's loadEnvConfig skips .env.local when NODE_ENV=test, so load it directly.
 if (existsSync('.env.local')) process.loadEnvFile('.env.local')
@@ -108,8 +109,9 @@ describe.skipIf(!process.env.SUPABASE_LOCAL)('account area (local Supabase)', ()
     b = await makeUser('b')
   })
 
+  const extra: TestUser[] = []
   afterAll(async () => {
-    for (const u of [a, b]) if (u) await wipe(u)
+    for (const u of [a, b, ...extra]) if (u) await wipe(u)
   })
 
   describe('deleteArtwork', () => {
@@ -263,9 +265,41 @@ describe.skipIf(!process.env.SUPABASE_LOCAL)('account area (local Supabase)', ()
   describe('artist data', () => {
     it('getArtistArtworks lists an artist’s works, newest first', async () => {
       const id = await upload(a, { ...fields, title: 'Newest of A' })
-      const works = await getArtistArtworks(a.id)
-      expect(works[0]).toMatchObject({ id, title: 'Newest of A', artistId: a.id })
-      expect(works.every((w) => w.artistId === a.id)).toBe(true)
+      const { items, pageCount } = await getArtistArtworks(a.id, 1)
+      expect(items[0]).toMatchObject({ id, title: 'Newest of A', artistId: a.id })
+      expect(items.every((w) => w.artistId === a.id)).toBe(true)
+      expect(pageCount).toBe(1)
+    })
+
+    it('getArtistArtworks pages by the gallery page size', async () => {
+      const size = siteConfig.galleryPageSize
+      const p = await makeUser('pager')
+      extra.push(p)
+      const rows = Array.from({ length: size + 1 }, (_, i) => {
+        const id = crypto.randomUUID()
+        return {
+          id,
+          artist_id: p.id,
+          title: `Paged ${i}`,
+          medium: 'other' as const,
+          status: 'not_for_sale' as const,
+          original_path: `${p.id}/${id}.jpg`,
+          preview_path: `${p.id}/${id}-preview.jpg`,
+          thumb_path: `${p.id}/${id}-thumb.jpg`,
+          stored_bytes: 1,
+          created_at: new Date(Date.now() - i * 1000).toISOString(),
+        }
+      })
+      const { error } = await admin.from('artworks').insert(rows)
+      if (error) throw error
+
+      const first = await getArtistArtworks(p.id, 1)
+      expect(first.pageCount).toBe(2)
+      expect(first.items).toHaveLength(size)
+      expect(first.items[0].title).toBe('Paged 0')
+      const second = await getArtistArtworks(p.id, 2)
+      expect(second).toMatchObject({ pageCount: 2, items: [{ title: `Paged ${size}` }] })
+      expect(await getArtistArtworks(p.id, 9)).toEqual({ items: [], pageCount: 2 })
     })
 
     it('getArtists lists only artists with work, with counts', async () => {
@@ -273,7 +307,7 @@ describe.skipIf(!process.env.SUPABASE_LOCAL)('account area (local Supabase)', ()
       expect(pageCount).toBeGreaterThanOrEqual(1)
       expect(items.every((i) => i.artworkCount > 0)).toBe(true)
       const mine = items.find((i) => i.id === a.id)
-      expect(mine?.artworkCount).toBe((await getArtistArtworks(a.id)).length)
+      expect(mine?.artworkCount).toBe((await getArtistArtworks(a.id, 1)).items.length)
       // b has no artworks: not in the directory, but still has a profile page.
       expect(items.some((i) => i.id === b.id)).toBe(false)
       expect(await getArtistByHandle(b.handle)).not.toBeNull()

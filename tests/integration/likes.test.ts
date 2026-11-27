@@ -66,6 +66,18 @@ describe.skipIf(!process.env.SUPABASE_LOCAL)('likes (local Supabase)', () => {
     expect((await getLikedIds(user.id, [artworkId])).has(artworkId)).toBe(false)
   })
 
+  it('getLikedIds copes with 250 ids (chunked requests)', async () => {
+    const { error } = await admin.from('likes').insert({ user_id: user.id, artwork_id: artworkId })
+    if (error) throw error
+    try {
+      const ids = [...Array.from({ length: 249 }, () => crypto.randomUUID()), artworkId]
+      const liked = await getLikedIds(user.id, ids)
+      expect([...liked]).toEqual([artworkId])
+    } finally {
+      await admin.from('likes').delete().eq('user_id', user.id)
+    }
+  })
+
   it('getArtworkCardsByIds maps rows to preview/thumb public URLs, never originals', async () => {
     const cards = await getArtworkCardsByIds([artworkId])
     expect(cards).toHaveLength(1)

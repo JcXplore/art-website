@@ -50,16 +50,27 @@ export async function getArtworkCardsByIds(ids: string[]): Promise<ArtworkCard[]
   return ids.flatMap((id) => byId.get(id) ?? [])
 }
 
+/** Ids per `in.(...)` request, so long lists don't overflow the request URL. */
+const ID_CHUNK = 100
+
+/** Which of `ids` the user has liked. */
 export async function getLikedIds(userId: string, ids: string[]): Promise<Set<string>> {
   if (ids.length === 0) return new Set()
   const supabase = await createServerSupabase()
-  const { data, error } = await supabase
-    .from('likes')
-    .select('artwork_id')
-    .eq('user_id', userId)
-    .in('artwork_id', ids)
-  if (error) throw error
-  return new Set((data ?? []).map((r) => r.artwork_id))
+  const chunks: string[][] = []
+  for (let i = 0; i < ids.length; i += ID_CHUNK) chunks.push(ids.slice(i, i + ID_CHUNK))
+  const results = await Promise.all(
+    chunks.map(async (chunk) => {
+      const { data, error } = await supabase
+        .from('likes')
+        .select('artwork_id')
+        .eq('user_id', userId)
+        .in('artwork_id', chunk)
+      if (error) throw error
+      return (data ?? []).map((r) => r.artwork_id)
+    }),
+  )
+  return new Set(results.flat())
 }
 
 /**

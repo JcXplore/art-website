@@ -2,8 +2,10 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import { Pagination } from '@/components/Pagination'
 import { PriceTag } from '@/components/artwork/PriceTag'
 import { getArtistArtworks } from '@/lib/data/artists'
+import { parsePage } from '@/lib/pagination'
 import { getCurrentUser } from '@/lib/supabase/server'
 import { mediumLabel } from '@/lib/taxonomy'
 import { AccountNav } from '../AccountNav'
@@ -12,10 +14,18 @@ import css from '../account.module.css'
 
 export const metadata: Metadata = { title: 'My artworks' }
 
-export default async function MyArtworksPage() {
+const href = (page: number) => (page > 1 ? `/account/artworks?page=${page}` : '/account/artworks')
+
+export default async function MyArtworksPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}) {
   const user = await getCurrentUser()
   if (!user) redirect('/sign-in?next=%2Faccount%2Fartworks')
-  const works = await getArtistArtworks(user.id)
+  const page = parsePage((await searchParams).page)
+  const { items: works, pageCount } = await getArtistArtworks(user.id, page)
+  if (works.length === 0 && page > 1 && pageCount > 0) redirect(href(pageCount))
 
   return (
     <main className={css.page}>
@@ -53,6 +63,7 @@ export default async function MyArtworksPage() {
           ))}
         </ul>
       )}
+      <Pagination page={page} pageCount={pageCount} href={href} />
     </main>
   )
 }

@@ -58,17 +58,30 @@ export async function getArtistByHandle(handle: string): Promise<ArtistProfile |
   return data ? { ...toArtistCard(data), links: parseStoredLinks(data.links) } : null
 }
 
-/** Every artwork by one artist, newest first. */
-export async function getArtistArtworks(artistId: string): Promise<ArtworkCard[]> {
+/** One page of an artist's artworks, newest first (gallery page size). */
+export async function getArtistArtworks(
+  artistId: string,
+  page: number,
+): Promise<{ items: ArtworkCard[]; pageCount: number }> {
   const supabase = await createServerSupabase()
-  const { data, error } = await supabase
+  const size = siteConfig.galleryPageSize
+  const from = (Math.max(1, Math.floor(page) || 1) - 1) * size
+  const query = supabase
     .from('artwork_cards')
-    .select('*')
+    .select('*', { count: 'exact' })
     .eq('artist_id', artistId)
     .order('created_at', { ascending: false })
     .order('id')
-  if (error) throw error
-  return (data ?? []).flatMap((r) => toArtworkCard(r) ?? [])
+  const { data, count, error } = await query.range(from, from + size - 1)
+  if (error) {
+    // PGRST103: page past the last row.
+    if (error.code === 'PGRST103') {
+      const { count: total } = await query.range(0, 0)
+      return { items: [], pageCount: Math.ceil((total ?? 0) / size) }
+    }
+    throw error
+  }
+  return { items: (data ?? []).flatMap((r) => toArtworkCard(r) ?? []), pageCount: Math.ceil((count ?? 0) / size) }
 }
 
 const LIKED_CHUNK = 100

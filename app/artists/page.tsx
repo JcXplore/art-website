@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { Avatar } from '@/components/artist/Avatar'
 import { Pagination } from '@/components/Pagination'
 import { getArtists } from '@/lib/data/artists'
+import { parsePage } from '@/lib/pagination'
 import css from './artists.module.css'
 
 export const metadata: Metadata = { title: 'Artists' }
@@ -15,9 +16,7 @@ export default async function ArtistsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
-  const raw = (await searchParams).page
-  const n = Number(Array.isArray(raw) ? raw[0] : raw)
-  const page = Number.isInteger(n) && n > 1 ? n : 1
+  const page = parsePage((await searchParams).page)
   const { items, pageCount } = await getArtists(page)
   if (items.length === 0 && page > 1 && pageCount > 0) redirect(href(pageCount))
 
