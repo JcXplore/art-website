@@ -1,0 +1,20 @@
+.faq { max-width: 880px; margin: 0 auto; padding: 96px 16px 120px; }
+.title { font-size: clamp(48px, 8vw, 96px); text-align: center; margin-bottom: 40px; }
+.tabs { display: flex; justify-content: center; gap: 8px; margin-bottom: 32px; }
+.tab {
+  min-height: 44px; min-width: 120px; padding: 0 20px; background: transparent; cursor: pointer;
+  border: 1px solid transparent; color: var(--label);
+}
+.tab[aria-selected='true'] { border-color: var(--heading); color: var(--heading); }
+.tab:hover { color: var(--darkest); }
+.tab:focus-visible, .toggle:focus-visible { outline: 2px solid var(--heading); outline-offset: 2px; }
+.panel { border-top: 1px solid var(--cloud); }
+.item { border-bottom: 1px solid var(--cloud); }
+.question { font-family: var(--font-body), Georgia, serif; font-size: clamp(22px, 3vw, 26px); line-height: 1.25; }
+.toggle {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%;
+  min-height: 64px; padding: 12px 0; background: transparent; border: 0; cursor: pointer;
+  font: inherit; color: var(--heading); text-align: left;
+}
+.sign { flex: none; width: 24px; text-align: center; font-size: 26px; line-height: 1; }
+.answer p { margin: 0 0 24px; max-width: 62ch; }
