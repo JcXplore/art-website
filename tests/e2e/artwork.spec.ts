@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { siteConfig } from '../../lib/config'
 
 // A seeded artist's work: other specs upload and delete pieces, which would
 // race with the newest work in the gallery.
@@ -18,7 +19,7 @@ test('artwork page exposes preview-only share metadata', async ({ page }) => {
   await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image')
   const title = await page.locator('meta[property="og:title"]').getAttribute('content')
   expect(title).toContain(' by ')
-  expect(title).toContain('[Studio Name]')
+  expect(title).toContain(siteConfig.name)
 })
 
 test('report dialog submits and confirms', async ({ page }) => {

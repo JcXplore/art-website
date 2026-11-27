@@ -1,5 +1,5 @@
 export const siteConfig = {
-  name: '[Studio Name]',
+  name: 'Genesis',
   description: 'An online gallery of original digital art, photography and illustration.',
   currency: 'USD',
   uploadMaxBytes: 10485760,

@@ -1,4 +1,4 @@
-# [Studio Name]
+# Genesis
 
 An online gallery of original digital art. Artists sign up, upload JPG/PNG work (previews and thumbnails
 are public; originals stay private), and visitors browse, like, share and add pieces to a cart.

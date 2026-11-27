@@ -33,7 +33,7 @@ describe('taxonomy', () => {
 
 describe('siteConfig', () => {
   it('has expected limits', () => {
-    expect(siteConfig.name).toBe('[Studio Name]')
+    expect(siteConfig.name).toBe('Genesis')
     expect(siteConfig.currency).toBe('USD')
     expect(siteConfig.uploadMaxBytes).toBe(10 * 1024 * 1024)
     expect(siteConfig.artistStorageLimitBytes).toBe(150 * 1024 * 1024)
