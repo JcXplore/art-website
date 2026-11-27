@@ -154,6 +154,17 @@ describe.skipIf(!process.env.SUPABASE_LOCAL)('upload flow (local Supabase)', () 
     expect(await listNames('originals', currentUser.id)).toEqual([])
   })
 
+  it('64 MP PNG (decompression bomb) → too_large and the original is deleted', async () => {
+    currentUser = await makeUser('bomb')
+    const bomb = await sharp({ create: { width: 8000, height: 8000, channels: 3, background: '#5070a0' } })
+      .png({ compressionLevel: 9 })
+      .toBuffer()
+    const { result } = await uploadAndFinalize(bomb, 'image/png')
+    expect(result).toEqual({ ok: false, error: 'too_large' })
+    expect(await listNames('originals', currentUser.id)).toEqual([])
+    expect(await listNames('previews', currentUser.id)).toEqual([])
+  }, 30_000)
+
   it('invalid fields → invalid_fields with field errors, and the original is deleted', async () => {
     currentUser = await makeUser('fields')
     const { result } = await uploadAndFinalize(await jpeg(1600, 1200), 'image/jpeg', { ...fields, price: undefined })

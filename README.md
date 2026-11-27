@@ -46,9 +46,10 @@ To run one Playwright spec: `npx playwright test tests/e2e/a11y.spec.ts --trace 
 
 Things to check on the deploy target:
 
-- The corner watermark is drawn with system serif fonts (Georgia, falling back to DejaVu Serif) through
-  librsvg in sharp. After the first upload with a watermark, confirm the artist name actually renders on
-  the preview; if it does not, install a serif font on the host (for example `fonts-dejavu-core`).
+- The corner watermark is drawn with the bundled Cormorant Garamond font (`assets/fonts/`, SIL Open Font
+  License — see `assets/fonts/OFL.txt`), so it does not depend on fonts installed on the host. The font is
+  shipped with the server functions through `outputFileTracingIncludes` in `next.config.ts`. After the first
+  upload with a watermark, still check that the artist name shows on the preview.
 - The Supabase free tier includes about 1 GB of storage. At the 150 MB per-artist limit that is only a
   handful of full accounts; upgrade the plan before inviting many artists.
 - Replace the placeholder text on `/privacy` and `/terms` and the placeholder contact details before launch.
@@ -63,6 +64,8 @@ contact email and social links, currency (`currency`, single currency `USD`), th
 
 The home page hero uses Michelangelo, The Creation of Adam, c. 1512 (public domain, via Wikimedia Commons).
 Hero images are built by `scripts/make-hero-images.ts`.
+The watermark font is Cormorant Garamond by the Cormorant Project Authors, under the SIL Open Font License 1.1
+(`assets/fonts/OFL.txt`).
 
 ## Demo data (removable)
 

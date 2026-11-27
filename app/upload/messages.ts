@@ -10,6 +10,7 @@ export const fileMessages = {
   too_small: (longSide: number) =>
     `This image is ${longSide} px on its longest side — it needs to be at least ${siteConfig.uploadMinLongSide} px.`,
   unreadable: 'We couldn’t read this image. Please try a different JPG or PNG.',
+  too_many_pixels: `This image is too large to process — please upload one under ${siteConfig.maxInputPixels / 1_000_000} megapixels.`,
   quota: (remaining: number) =>
     `This image won’t fit in your remaining storage (${formatMB(remaining)} left). Remove an older piece to make room.`,
 }
@@ -22,6 +23,8 @@ export const serverMessages: Record<string, string> = {
   quota: `This image won’t fit in your ${limitMB} of storage. Remove an older piece to make room.`,
   too_many_pending:
     'You already have two uploads that haven’t finished. Please wait for them to finish, or try again in a couple of hours.',
+  /** finalizeArtwork's too_large: the image has too many pixels to process. */
+  too_many_pixels: fileMessages.too_many_pixels,
   not_image: fileMessages.unreadable,
   too_small: `This image is smaller than ${siteConfig.uploadMinLongSide} px on its longest side.`,
   invalid_fields: 'Some details need fixing — see the highlighted fields.',

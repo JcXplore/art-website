@@ -1,6 +1,7 @@
 'use server'
 
 import sharp from 'sharp'
+import { MAX_INPUT_PIXELS } from '@/lib/config'
 import { createAdminSupabase } from '@/lib/supabase/admin'
 import { createServerSupabase, getCurrentUser } from '@/lib/supabase/server'
 import { artworkFieldsSchema, fieldErrorsOf } from '@/lib/upload/validate'
@@ -8,7 +9,7 @@ import { AVATAR_MAX_BYTES, AVATAR_SIZE, linksFromFormData, profileErrorsOf, prof
 
 export type UpdateProfileResult =
   | { ok: true }
-  | { ok: false; error: 'auth' | 'avatar_type' | 'avatar_too_large' }
+  | { ok: false; error: 'auth' | 'avatar_type' | 'avatar_too_large' | 'avatar_dimensions' }
   | { ok: false; error: 'invalid'; fieldErrors: Record<string, string> }
 
 export type UpdateArtworkResult =
@@ -24,21 +25,27 @@ const text = (fd: FormData, k: string) => {
   return typeof v === 'string' ? v : ''
 }
 
+type AvatarError = 'avatar_type' | 'avatar_too_large' | 'avatar_dimensions'
+
 /** Sniffs the real format (never trusts the MIME type) and renders a square JPEG. */
-async function renderAvatar(file: Blob): Promise<Buffer | 'avatar_type' | 'avatar_too_large'> {
+async function renderAvatar(file: Blob): Promise<Buffer | AvatarError> {
   if (file.size > AVATAR_MAX_BYTES) return 'avatar_too_large'
   const input = Buffer.from(await file.arrayBuffer())
+  const open = () => sharp(input, { limitInputPixels: MAX_INPUT_PIXELS })
   try {
-    const { format } = await sharp(input).metadata()
+    const { format, width, height } = await open().metadata()
     if (format !== 'jpeg' && format !== 'png') return 'avatar_type'
-    return await sharp(input)
+    // Refuse decompression bombs from the header, before decoding.
+    if (!width || !height) return 'avatar_type'
+    if (width * height > MAX_INPUT_PIXELS) return 'avatar_dimensions'
+    return await open()
       .rotate()
       .resize(AVATAR_SIZE, AVATAR_SIZE, { fit: 'cover' })
       .flatten({ background: '#F6F2EB' })
       .jpeg({ quality: 85 })
       .toBuffer()
-  } catch {
-    return 'avatar_type'
+  } catch (e) {
+    return e instanceof Error && /pixel limit/i.test(e.message) ? 'avatar_dimensions' : 'avatar_type'
   }
 }
 

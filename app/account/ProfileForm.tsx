@@ -15,6 +15,7 @@ import {
   type ProfileLink,
 } from '@/lib/account/schema'
 import { formatMB } from '@/lib/format'
+import { siteConfig } from '@/lib/config'
 import css from './account.module.css'
 
 type Initial = { displayName: string; bio: string; links: ProfileLink[]; avatarUrl: string | null }
@@ -23,6 +24,7 @@ const messages: Record<string, string> = {
   auth: 'Your session has ended. Please sign in again and retry.',
   avatar_type: 'Your avatar must be a JPG or PNG image.',
   avatar_too_large: `Your avatar must be ${formatMB(AVATAR_MAX_BYTES)} or smaller.`,
+  avatar_dimensions: `This image is too large to process — please use one under ${siteConfig.maxInputPixels / 1_000_000} megapixels.`,
   invalid: 'Some details need fixing — see the highlighted fields.',
   unknown: 'Something went wrong on our side. Please try again.',
 }
@@ -94,7 +96,7 @@ export function ProfileForm({ initial }: { initial: Initial }) {
           return
         }
         if (res.error === 'invalid') setErrors(toRowErrors(res.fieldErrors))
-        if (res.error === 'avatar_type' || res.error === 'avatar_too_large') {
+        if (res.error === 'avatar_type' || res.error === 'avatar_too_large' || res.error === 'avatar_dimensions') {
           setErrors({ avatar: messages[res.error] })
         }
         setFormError(messages[res.error])

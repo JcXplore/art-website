@@ -2,6 +2,7 @@
 import { describe, it, expect } from 'vitest'
 import sharp from 'sharp'
 import { renderDerivatives, InvalidImageError } from '@/lib/images/preview'
+import { MAX_INPUT_PIXELS, siteConfig } from '@/lib/config'
 
 const solid = (w: number, h: number) =>
   sharp({ create: { width: w, height: h, channels: 3, background: '#3366aa' } })
@@ -114,5 +115,27 @@ describe('renderDerivatives', () => {
     const e = await rejection(renderDerivatives(await jpeg(1199, 800), none))
     expect(e).toBeInstanceOf(InvalidImageError)
     expect((e as InvalidImageError).code).toBe('too_small')
+  })
+
+  it('rejects images over the pixel cap (decompression bombs) before decoding them', async () => {
+    // 8000 × 8000 = 64 MP of one colour: a tiny file that would decode to ~190 MB.
+    const bomb = await solid(8000, 8000).png({ compressionLevel: 9 }).toBuffer()
+    expect(bomb.length).toBeLessThan(siteConfig.uploadMaxBytes)
+    expect(8000 * 8000).toBeGreaterThan(MAX_INPUT_PIXELS)
+    const e = await rejection(renderDerivatives(bomb, none))
+    expect(e).toBeInstanceOf(InvalidImageError)
+    expect((e as InvalidImageError).code).toBe('too_large')
+  }, 30_000)
+
+  it('the pixel cap is 50 megapixels', () => {
+    expect(MAX_INPUT_PIXELS).toBe(50_000_000)
+    expect(siteConfig.maxInputPixels).toBe(MAX_INPUT_PIXELS)
+  })
+
+  it('keeps the watermark on the thumbnail too', async () => {
+    const input = await jpeg(2000, 1500)
+    const a = await renderDerivatives(input, none)
+    const b = await renderDerivatives(input, { watermark: 'corner', artistName: 'Ada Lovelace' })
+    expect(a.thumb.equals(b.thumb)).toBe(false)
   })
 })

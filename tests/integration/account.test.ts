@@ -238,6 +238,16 @@ describe.skipIf(!process.env.SUPABASE_LOCAL)('account area (local Supabase)', ()
       expect(result).toEqual({ ok: false, error: 'avatar_type' })
     })
 
+    it('rejects an avatar over 50 megapixels without decoding it', async () => {
+      actAs(b)
+      const bomb = await sharp({ create: { width: 8000, height: 8000, channels: 3, background: '#000' } })
+        .png({ compressionLevel: 9 })
+        .toBuffer()
+      expect(bomb.length).toBeLessThan(2 * 1024 * 1024)
+      const result = await updateProfile(form({ displayName: 'Bea', bio: '' }, [], new Blob([new Uint8Array(bomb)], { type: 'image/png' })))
+      expect(result).toEqual({ ok: false, error: 'avatar_dimensions' })
+    }, 30_000)
+
     it('rejects an avatar over 2 MB', async () => {
       actAs(b)
       const big = new Blob([new Uint8Array(2 * 1024 * 1024 + 1)], { type: 'image/jpeg' })

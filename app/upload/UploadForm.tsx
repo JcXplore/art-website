@@ -33,7 +33,9 @@ async function checkFile(file: File, usedBytes: number): Promise<string | null> 
   try {
     const bitmap = await createImageBitmap(file)
     const longSide = Math.max(bitmap.width, bitmap.height)
+    const pixels = bitmap.width * bitmap.height
     bitmap.close()
+    if (pixels > siteConfig.maxInputPixels) return fileMessages.too_many_pixels
     if (longSide < siteConfig.uploadMinLongSide) return fileMessages.too_small(longSide)
   } catch {
     return fileMessages.unreadable
@@ -85,7 +87,8 @@ export function UploadForm({ usedBytes }: { usedBytes: number }) {
       const result = await finalizeArtwork({ artworkId: target.artworkId, path: target.path, fields })
       if (!result.ok) {
         if (result.fieldErrors) setErrors(result.fieldErrors)
-        throw new Error(result.error)
+        // Here too_large means too many pixels (the file size was checked in step 1).
+        throw new Error(result.error === 'too_large' ? 'too_many_pixels' : result.error)
       }
       setStage('done')
       router.push(`/artwork/${result.id}`)
