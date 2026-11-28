@@ -133,11 +133,12 @@ describe('Menu via Header', () => {
     expect(trigger).toHaveFocus()
   })
 
-  it('closes when you tap the dimmed page behind it', async () => {
+  it('fills the screen with contact details and links along the bottom', async () => {
     renderHeader(<Header user={null} />)
     await userEvent.click(menuButton())
-    await userEvent.click(screen.getByTestId('menu-backdrop'))
-    expect(panel()).toBeNull()
+    expect(within(panel()!).getByRole('link', { name: 'hello@example.com' })).toHaveAttribute('href', 'mailto:hello@example.com')
+    expect(within(panel()!).getByRole('link', { name: 'Instagram' })).toBeInTheDocument()
+    expect(within(panel()!).getByRole('link', { name: 'WhatsApp' })).toBeInTheDocument()
   })
 
   it('keeps Tab moving between the menu and its Close button', async () => {

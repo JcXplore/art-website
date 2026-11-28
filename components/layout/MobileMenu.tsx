@@ -1,7 +1,9 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import Image from 'next/image'
 import Link from 'next/link'
+import { siteConfig } from '@/lib/config'
 import { useCart } from '@/lib/cart/CartProvider'
 import type { HeaderUser } from './Header'
 import styles from './MobileMenu.module.css'
@@ -21,9 +23,10 @@ function isCurrent(pathname: string, href: string) {
 }
 
 /**
- * The site menu: a panel that unfolds from the header, over a dimmed page.
- * The header's Menu button stays in place and becomes Close, so you leave the
- * way you came in; Escape, the dimmed page and any link close it too.
+ * The full-screen site menu. The header stays on top and its Menu button, in
+ * the same place, becomes Close, so you leave the way you came in; Escape and
+ * any link close it too. Huge words rise in over the painting's two hands,
+ * with contact details and your account along the bottom.
  */
 export function MobileMenu({
   id,
@@ -82,7 +85,6 @@ export function MobileMenu({
 
   return (
     <>
-      <div className={styles.backdrop} data-state={state} data-testid="menu-backdrop" onClick={() => onClose()} />
       <nav
         ref={ref}
         id={id}
@@ -95,45 +97,58 @@ export function MobileMenu({
           if ((e.target as HTMLElement).closest('a')) onClose(false)
         }}
       >
+        <div className={styles.art} aria-hidden="true">
+          <Image src="/images/creation-of-adam-hands.jpg" alt="" fill sizes="100vw" className={styles.artImage} />
+        </div>
         <ul className={styles.links}>
-          {LINKS.map(({ href, label }) => {
+          {LINKS.map(({ href, label }, i) => {
             const current = isCurrent(pathname, href)
             return (
-              <li key={href}>
+              <li key={href} style={{ '--i': i } as React.CSSProperties}>
                 <Link href={href} aria-current={current ? 'page' : undefined}>
                   <span className={styles.dot} aria-hidden="true" />
                   {label}
-                  {href === '/cart' && count > 0 && <span className={styles.count}>{count}</span>}
+                  {href === '/cart' && count > 0 && <sup className={styles.count}>{count}</sup>}
                 </Link>
               </li>
             )
           })}
         </ul>
-        <div className={styles.account}>
-          {user ? (
-            <>
-              <Link href="/account" className="label">
-                {user.displayName}
-              </Link>
-              <Link href="/account/liked" className="label">
-                Liked
-              </Link>
-              <form action="/auth/sign-out" method="post">
-                <button type="submit" className="label">
-                  Sign out
-                </button>
-              </form>
-            </>
-          ) : (
-            <>
-              <Link href="/sign-in" className="label">
-                Sign in
-              </Link>
-              <Link href="/sign-up" className="label">
-                Create account
-              </Link>
-            </>
-          )}
+        <div className={styles.footer}>
+          <div className={styles.column}>
+            <span className="label">E-mail</span>
+            <a href={`mailto:${siteConfig.contactEmail}`}>{siteConfig.contactEmail}</a>
+          </div>
+          <div className={styles.column}>
+            <span className="label">Social</span>
+            <span className={styles.row}>
+              <a href={siteConfig.social.instagram} target="_blank" rel="noopener noreferrer">
+                Instagram
+              </a>
+              <a href={siteConfig.social.whatsapp} target="_blank" rel="noopener noreferrer">
+                WhatsApp
+              </a>
+            </span>
+          </div>
+          <div className={`${styles.column} ${styles.account}`}>
+            <span className="label">{user ? 'Your account' : 'Account'}</span>
+            <span className={styles.row}>
+              {user ? (
+                <>
+                  <Link href="/account">{user.displayName}</Link>
+                  <Link href="/account/liked">Liked</Link>
+                  <form action="/auth/sign-out" method="post">
+                    <button type="submit">Sign out</button>
+                  </form>
+                </>
+              ) : (
+                <>
+                  <Link href="/sign-in">Sign in</Link>
+                  <Link href="/sign-up">Create account</Link>
+                </>
+              )}
+            </span>
+          </div>
         </div>
       </nav>
     </>

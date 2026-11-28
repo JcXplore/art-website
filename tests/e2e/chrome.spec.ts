@@ -15,8 +15,11 @@ test('header, menu and footer work at 360px without horizontal scroll', async ({
   await page.getByRole('button', { name: 'Menu' }).click()
   await page.keyboard.press('Escape')
   await expect(menu).toBeHidden()
+  // Full screen, without horizontal scroll, and Close still reachable.
   await page.getByRole('button', { name: 'Menu' }).click()
-  await page.getByTestId('menu-backdrop').click({ position: { x: 180, y: 700 } })
+  const menuOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+  expect(menuOverflow).toBeLessThanOrEqual(0)
+  await page.getByRole('button', { name: 'Close menu' }).click()
   await expect(menu).toBeHidden()
 })
 

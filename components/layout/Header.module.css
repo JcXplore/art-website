@@ -14,9 +14,9 @@
   inset: 0 0 auto 0;
   background: transparent;
 }
-/* With the menu open the header sits above the page, solid, and its own links
+/* With the menu open the header sits above the page, transparent over the menu, and its own links
    (including Close) stay above the menu panel, which lives inside the header. */
-.header[data-menu='open'] { z-index: 100; background: var(--cream); }
+.header[data-menu='open'] { z-index: 100; background: transparent; }
 .left, .right, .name { position: relative; z-index: 96; }
 
 /* Two lines that cross into an ✕ when the menu opens */
