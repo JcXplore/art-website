@@ -14,6 +14,37 @@
   inset: 0 0 auto 0;
   background: transparent;
 }
+/* With the menu open the header sits above the page, solid, and its own links
+   (including Close) stay above the menu panel, which lives inside the header. */
+.header[data-menu='open'] { z-index: 100; background: var(--cream); }
+.left, .right, .name { position: relative; z-index: 96; }
+
+/* Two lines that cross into an ✕ when the menu opens */
+.icon {
+  position: relative;
+  flex: none;
+  width: 16px;
+  height: 10px;
+  margin-right: 10px;
+}
+.icon::before,
+.icon::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: currentColor;
+  transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1), top 320ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.icon::before { top: 2px; }
+.icon::after { top: 7px; }
+.menu[aria-expanded='true'] .icon::before { top: 4.5px; transform: rotate(45deg); }
+.menu[aria-expanded='true'] .icon::after { top: 4.5px; transform: rotate(-45deg); }
+@media (prefers-reduced-motion: reduce) {
+  .icon::before, .icon::after { transition: none; }
+}
+
 .left, .right { display: flex; align-items: center; gap: 4px 24px; min-width: 0; }
 .right { justify-content: flex-end; }
 .link {

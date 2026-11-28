@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { siteConfig } from '@/lib/config'
@@ -19,21 +19,41 @@ export function Header({
 }) {
   const pathname = usePathname()
   const resolved = variant ?? (pathname === '/' ? 'overlay' : 'solid')
-  const [open, setOpen] = useState(false)
+  const [menu, setMenu] = useState<'closed' | 'open' | 'closing'>('closed')
+  const open = menu === 'open'
   const trigger = useRef<HTMLButtonElement>(null)
+  const closeTimer = useRef<number | undefined>(undefined)
+  const panelId = useId()
+
+  useEffect(() => () => window.clearTimeout(closeTimer.current), [])
+
+  function openMenu() {
+    window.clearTimeout(closeTimer.current)
+    setMenu('open')
+  }
+
+  /** Folds the panel away; `returnFocus` is false when a link is taking you elsewhere. */
+  function closeMenu(returnFocus = true) {
+    setMenu('closing')
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    closeTimer.current = window.setTimeout(() => setMenu('closed'), reduced ? 0 : 260)
+    if (returnFocus) trigger.current?.focus()
+  }
 
   return (
-    <header className={styles.header} data-variant={resolved}>
+    <header className={styles.header} data-variant={resolved} data-menu={menu === 'closed' ? undefined : 'open'}>
       <nav className={styles.left} aria-label="Primary">
         <button
           ref={trigger}
           type="button"
           className={`label ${styles.link} ${styles.menu}`}
-          aria-haspopup="dialog"
           aria-expanded={open}
-          onClick={() => setOpen(true)}
+          aria-controls={menu === 'closed' ? undefined : panelId}
+          aria-label={open ? 'Close menu' : 'Menu'}
+          onClick={() => (open ? closeMenu() : openMenu())}
         >
-          <span aria-hidden="true">● </span>Menu
+          <span className={styles.icon} aria-hidden="true" />
+          <span aria-hidden="true">{open ? 'Close' : 'Menu'}</span>
         </button>
         <Link href="/gallery" className={`label ${styles.link} ${styles.wide}`}>
           Gallery
@@ -60,7 +80,16 @@ export function Header({
           </Link>
         )}
       </nav>
-      {open && <MobileMenu user={user} triggerRef={trigger} onClose={() => setOpen(false)} />}
+      {menu !== 'closed' && (
+        <MobileMenu
+          id={panelId}
+          user={user}
+          pathname={pathname}
+          closing={menu === 'closing'}
+          triggerRef={trigger}
+          onClose={closeMenu}
+        />
+      )}
     </header>
   )
 }

@@ -75,55 +75,90 @@ describe('Header', () => {
   })
 })
 
-describe('MobileMenu via Header', () => {
-  it('opens on Menu click as a labelled modal dialog and locks scroll', async () => {
+describe('Menu via Header', () => {
+  const menuButton = () => screen.getByRole('button', { name: /menu/i })
+  const panel = () => screen.queryByRole('navigation', { name: 'Menu' })
+
+  it('opens a menu panel from the Menu button, which turns into Close in the same place', async () => {
     renderHeader(<Header user={user} />)
-    expect(screen.queryByRole('dialog')).toBeNull()
-    await userEvent.click(screen.getByRole('button', { name: /menu/i }))
-    const dialog = screen.getByRole('dialog', { name: /menu/i })
-    expect(dialog).toHaveAttribute('aria-modal', 'true')
-    expect(document.body.style.overflow).toBe('hidden')
-    expect(within(dialog).getByRole('link', { name: 'Gallery' })).toBeInTheDocument()
-    expect(within(dialog).getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
-  })
-
-  it('does not offer Sign out when signed out', async () => {
-    renderHeader(<Header user={null} />)
-    await userEvent.click(screen.getByRole('button', { name: /menu/i }))
-    expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull()
-  })
-
-  it('traps focus and wraps with Tab and Shift+Tab', async () => {
-    renderHeader(<Header user={null} />)
-    await userEvent.click(screen.getByRole('button', { name: /menu/i }))
-    const dialog = screen.getByRole('dialog')
-    const focusables = within(dialog).getAllByRole('link').concat(within(dialog).getAllByRole('button'))
-    expect(dialog.contains(document.activeElement)).toBe(true)
-    const inDialog = Array.from(dialog.querySelectorAll<HTMLElement>('a[href], button'))
-    inDialog[inDialog.length - 1].focus()
-    await userEvent.tab()
-    expect(document.activeElement).toBe(inDialog[0])
-    await userEvent.tab({ shift: true })
-    expect(document.activeElement).toBe(inDialog[inDialog.length - 1])
-    expect(focusables.length).toBeGreaterThan(1)
-  })
-
-  it('closes on Escape, returns focus to the trigger and unlocks scroll', async () => {
-    renderHeader(<Header user={null} />)
-    const trigger = screen.getByRole('button', { name: /menu/i })
+    expect(panel()).toBeNull()
+    const trigger = menuButton()
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
     await userEvent.click(trigger)
-    await userEvent.keyboard('{Escape}')
-    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    expect(trigger).toHaveAccessibleName('Close menu')
+    expect(trigger).toHaveAttribute('aria-controls', panel()!.id)
+    expect(document.body.style.overflow).toBe('hidden')
+    for (const name of ['Home', 'Gallery', 'Artists', 'Upload']) {
+      expect(within(panel()!).getByRole('link', { name })).toBeInTheDocument()
+    }
+    expect(within(panel()!).getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
+  })
+
+  it('marks the page you are on', async () => {
+    pathname = '/gallery'
+    renderHeader(<Header user={null} />)
+    await userEvent.click(menuButton())
+    expect(within(panel()!).getByRole('link', { name: 'Gallery' })).toHaveAttribute('aria-current', 'page')
+    expect(within(panel()!).getByRole('link', { name: 'Artists' })).not.toHaveAttribute('aria-current')
+  })
+
+  it('offers Sign in and Create account when signed out', async () => {
+    renderHeader(<Header user={null} />)
+    await userEvent.click(menuButton())
+    expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull()
+    expect(within(panel()!).getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/sign-in')
+    expect(within(panel()!).getByRole('link', { name: 'Create account' })).toHaveAttribute('href', '/sign-up')
+  })
+
+  it('closes from the same button, keeping focus there and unlocking scroll', async () => {
+    renderHeader(<Header user={null} />)
+    const trigger = menuButton()
+    await userEvent.click(trigger)
+    await userEvent.click(trigger)
+    expect(panel()).toBeNull()
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    expect(trigger).toHaveAccessibleName('Menu')
     expect(trigger).toHaveFocus()
     expect(document.body.style.overflow).toBe('')
   })
 
+  it('closes on Escape and returns focus to the button', async () => {
+    renderHeader(<Header user={null} />)
+    const trigger = menuButton()
+    await userEvent.click(trigger)
+    expect(panel()!.contains(document.activeElement)).toBe(true)
+    await userEvent.keyboard('{Escape}')
+    expect(panel()).toBeNull()
+    expect(trigger).toHaveFocus()
+  })
+
+  it('closes when you tap the dimmed page behind it', async () => {
+    renderHeader(<Header user={null} />)
+    await userEvent.click(menuButton())
+    await userEvent.click(screen.getByTestId('menu-backdrop'))
+    expect(panel()).toBeNull()
+  })
+
+  it('keeps Tab moving between the menu and its Close button', async () => {
+    renderHeader(<Header user={null} />)
+    const trigger = menuButton()
+    await userEvent.click(trigger)
+    const items = Array.from(panel()!.querySelectorAll<HTMLElement>('a[href], button'))
+    expect(document.activeElement).toBe(items[0])
+    items[items.length - 1].focus()
+    await userEvent.tab()
+    expect(trigger).toHaveFocus()
+    await userEvent.tab({ shift: true })
+    expect(document.activeElement).toBe(items[items.length - 1])
+  })
+
   it('closes when a link inside is followed', async () => {
     renderHeader(<Header user={null} />)
-    await userEvent.click(screen.getByRole('button', { name: /menu/i }))
-    const link = within(screen.getByRole('dialog')).getByRole('link', { name: 'Artists' })
+    await userEvent.click(menuButton())
+    const link = within(panel()!).getByRole('link', { name: 'Artists' })
     link.addEventListener('click', (e) => e.preventDefault()) // jsdom cannot navigate
     await act(async () => link.click())
-    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(panel()).toBeNull()
   })
 })

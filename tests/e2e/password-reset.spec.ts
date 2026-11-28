@@ -35,7 +35,7 @@ test('a signed-in user can change their password and sign in with it', async ({ 
   await expect(page).toHaveURL(/\/account$/)
 
   await page.getByRole('button', { name: /menu/i }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Sign out' }).click()
+  await page.getByRole('navigation', { name: 'Menu' }).getByRole('button', { name: 'Sign out' }).click()
   await expect(page.getByRole('banner').getByRole('link', { name: 'Sign in' })).toBeVisible()
 
   await page.goto('/sign-in')

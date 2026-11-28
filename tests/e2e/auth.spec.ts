@@ -42,7 +42,7 @@ test('sign in with existing account, then sign out', async ({ page }) => {
   await page.getByRole('button', { name: 'Create account' }).click()
   await expect(page.getByRole('banner')).toContainText('Sign In User')
   await page.getByRole('button', { name: /menu/i }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Sign out' }).click()
+  await page.getByRole('navigation', { name: 'Menu' }).getByRole('button', { name: 'Sign out' }).click()
   await expect(page.getByRole('banner').getByRole('link', { name: 'Sign in' })).toBeVisible()
   await page.goto('/sign-in?next=/upload')
   await page.getByLabel('Email').fill(`${handle}@example.com`)

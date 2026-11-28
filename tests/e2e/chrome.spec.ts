@@ -6,10 +6,18 @@ test('header, menu and footer work at 360px without horizontal scroll', async ({
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   expect(overflow).toBeLessThanOrEqual(0)
   await expect(page.getByRole('link', { name: /^Cart \(0\)$/ })).toBeVisible()
-  await page.getByRole('button', { name: /menu/i }).click()
-  await expect(page.getByRole('dialog')).toBeVisible()
+  const menu = page.getByRole('navigation', { name: 'Menu' })
+  await page.getByRole('button', { name: 'Menu' }).click()
+  await expect(menu).toBeVisible()
+  // The same button, in the same place, closes it.
+  await page.getByRole('button', { name: 'Close menu' }).click()
+  await expect(menu).toBeHidden()
+  await page.getByRole('button', { name: 'Menu' }).click()
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('dialog')).toBeHidden()
+  await expect(menu).toBeHidden()
+  await page.getByRole('button', { name: 'Menu' }).click()
+  await page.getByTestId('menu-backdrop').click({ position: { x: 180, y: 700 } })
+  await expect(menu).toBeHidden()
 })
 
 test('newsletter accepts an email and a duplicate without revealing membership', async ({ page }) => {
