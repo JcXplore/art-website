@@ -1,32 +1,34 @@
-import { ArtworkCard } from '@/components/artwork/ArtworkCard'
 import { About } from '@/components/home/About'
 import { Faq } from '@/components/home/Faq'
-import { FeaturedCarousel } from '@/components/home/FeaturedCarousel'
+import { FeaturedMarquee } from '@/components/home/FeaturedMarquee'
 import { ForArtists } from '@/components/home/ForArtists'
 import { Hero } from '@/components/home/Hero'
 import { MeetArtists } from '@/components/home/MeetArtists'
 import { MotionProvider } from '@/components/motion/MotionProvider'
 import { Reveal } from '@/components/motion/Reveal'
 import { getFeaturedArtists } from '@/lib/data/artists'
-import { getFeaturedArtworks, getLikedIds } from '@/lib/data/artworks'
-import { getCurrentUser } from '@/lib/supabase/server'
+import { getFeaturedArtworks } from '@/lib/data/artworks'
 
 export default async function Home() {
-  const [artworks, artists, user] = await Promise.all([getFeaturedArtworks(), getFeaturedArtists(), getCurrentUser()])
-  const liked = user ? await getLikedIds(user.id, artworks.map((a) => a.id)) : new Set<string>()
+  const [artworks, artists] = await Promise.all([getFeaturedArtworks(), getFeaturedArtists()])
 
   return (
     <MotionProvider>
       <main>
         <Hero />
-        <About />
         {artworks.length > 0 && (
-          <FeaturedCarousel>
-            {artworks.map((card) => (
-              <ArtworkCard key={card.id} card={card} liked={liked.has(card.id)} />
-            ))}
-          </FeaturedCarousel>
+          <FeaturedMarquee
+            items={artworks.map(({ id, title, artistName, previewUrl, width, height }) => ({
+              id,
+              title,
+              artistName,
+              previewUrl,
+              width,
+              height,
+            }))}
+          />
         )}
+        <About />
         <MeetArtists artists={artists} />
         <ForArtists />
         <Reveal>

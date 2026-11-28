@@ -7,7 +7,7 @@ export function Hero() {
     <section className={css.hero} aria-labelledby="hero-title">
       <div className={css.stage}>
         <div className={css.media} aria-hidden="true">
-          <div className={css.mediaInner} data-parallax="">
+          <div className={css.mediaInner}>
             <Image
               src="/images/creation-of-adam-hands.jpg"
               alt=""

@@ -1,0 +1,175 @@
+/*
+ * The featured row floats over the rest of the fresco: the part of the
+ * painting directly below the hero's hands crop, drawn at the hero's exact
+ * scale and horizontal position so the two read as one painting.
+ *
+ * The hero image is `object-fit: cover` in a box max(100svh, 680px) tall with
+ * an aspect of 2.2202 (2400×1081). Its rendered width is therefore
+ * max(section width, hero height × 2.2202); when the screen is wider than
+ * that (ultra-wide), the hero image overflows vertically and 54% of the
+ * overflow is cut at its bottom (object-position 46%), so the continuation
+ * starts that much higher.
+ */
+.section {
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  overflow: hidden;
+  padding: 56px 0 96px;
+  background: var(--cream);
+}
+
+.fresco {
+  --hero-h: max(100svh, 680px);
+  --fresco-w: max(100cqw, var(--hero-h) * 2.2202);
+  --hero-overflow: max(100cqw / 2.2202 - var(--hero-h), 0px);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: url('/images/creation-of-adam-below.jpg');
+  background-repeat: no-repeat;
+  background-size: var(--fresco-w) auto;
+  background-position: center calc(var(--hero-overflow) * -0.54);
+  opacity: 0.9;
+}
+/* Same side fade and wash as the hero, so the seam disappears; then the painting fades out. */
+.fresco::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom, rgba(243, 238, 230, 0) 0%, rgba(243, 238, 230, 0) 42%, rgba(243, 238, 230, 0.85) 72%, var(--cream) 92%),
+    linear-gradient(to right, rgba(243, 238, 230, 0.9) 0%, rgba(243, 238, 230, 0) 24%, rgba(243, 238, 230, 0) 76%, rgba(243, 238, 230, 0.9) 100%),
+    rgba(243, 238, 230, 0.32);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 32px;
+  padding: 0 48px;
+  margin-bottom: 40px;
+}
+.heading { font-size: clamp(44px, 7vw, 96px); }
+.controls { display: flex; align-items: center; gap: 4px 28px; }
+.control {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--heading);
+  cursor: pointer;
+  text-decoration: none;
+}
+.control:hover { color: var(--darkest); text-decoration: underline; text-underline-offset: 4px; }
+.control:focus-visible { outline: 2px solid var(--heading); outline-offset: 3px; }
+
+/* overflow: clip (not hidden) so focusing a card can't scroll the row natively */
+.viewport {
+  position: relative;
+  overflow-x: clip;
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.viewport[data-dragging] { cursor: grabbing; }
+.strip { display: flex; width: max-content; will-change: transform; }
+.rowWrap { flex: none; }
+
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: clamp(28px, 5vw, 72px);
+  margin: 0;
+  padding: 0 clamp(14px, 2.5vw, 36px);
+  list-style: none;
+}
+/* A gentle rise and fall along the row, like hung works */
+.item:nth-child(3n + 2) { margin-top: 28px; }
+.item:nth-child(3n) { margin-top: 10px; }
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: inherit;
+  text-decoration: none;
+  -webkit-user-drag: none;
+}
+.frame {
+  display: block;
+  height: clamp(210px, 23vw, 330px);
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: 0 18px 40px -18px rgba(43, 32, 28, 0.5);
+  transition: transform 500ms cubic-bezier(0.32, 0.72, 0, 1), box-shadow 500ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.frame :global(img) { display: block; width: auto; height: 100%; }
+.card:hover .frame { transform: translateY(-4px); box-shadow: 0 26px 48px -20px rgba(43, 32, 28, 0.55); }
+.card:focus-visible { outline: none; }
+.card:focus-visible .frame { outline: 2px solid var(--heading); outline-offset: 4px; }
+
+/* Caption on a soft cream plate so it reads over any part of the painting */
+.caption {
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  max-width: 100%;
+  padding: 6px 10px 8px;
+  background: rgba(243, 238, 230, 0.78);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.title { font-size: 18px; line-height: 1.25; color: var(--heading); }
+.artist { font-size: 15px; font-style: italic; color: var(--label); }
+
+/* The "Drag" tag that follows a mouse pointer */
+.cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  padding: 6px 10px;
+  background: var(--cream);
+  color: var(--darkest);
+  font-family: var(--font-label), sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(calc(var(--cx, 0px) + 14px), calc(var(--cy, 0px) + 14px)) scale(0.9);
+  transition: opacity 180ms ease-out;
+}
+@media (hover: hover) and (pointer: fine) {
+  .viewport:hover .cursor { opacity: 1; }
+}
+.viewport[data-dragging] .cursor { opacity: 0; }
+
+@media (max-width: 699px) {
+  /* On phones the hero image is a band that fades out above the intro, so
+     there is no seam to match: show the lower painting at a readable size,
+     fading in from the cream above. */
+  .fresco { background-size: 240cqw auto; background-position: center 40px; }
+  .fresco::after {
+    background:
+      linear-gradient(to bottom, var(--cream) 0%, rgba(243, 238, 230, 0) 22%, rgba(243, 238, 230, 0) 50%, rgba(243, 238, 230, 0.85) 78%, var(--cream) 95%),
+      rgba(243, 238, 230, 0.32);
+  }
+}
+
+@media (max-width: 720px) {
+  .section { padding: 40px 0 96px; }
+  .head { padding: 0 16px; margin-bottom: 28px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frame { transition: none; }
+  .card:hover .frame { transform: none; }
+}

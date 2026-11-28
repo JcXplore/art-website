@@ -23,12 +23,12 @@
 .vignette {
   position: absolute;
   inset: 0;
-  background: radial-gradient(
-    ellipse 60% 55% at 50% 52%,
-    rgba(243, 238, 230, 0) 0%,
-    rgba(243, 238, 230, 0.55) 70%,
-    rgba(243, 238, 230, 0.95) 100%
-  );
+  /* Sides and top fade to cream; the bottom stays open so the painting runs on
+     into the featured gallery below (FeaturedMarquee uses the same side fade and wash). */
+  background:
+    linear-gradient(to bottom, rgba(243, 238, 230, 0.85) 0%, rgba(243, 238, 230, 0) 26%),
+    linear-gradient(to right, rgba(243, 238, 230, 0.9) 0%, rgba(243, 238, 230, 0) 24%, rgba(243, 238, 230, 0) 76%, rgba(243, 238, 230, 0.9) 100%),
+    rgba(243, 238, 230, 0.32);
 }
 
 .words { position: relative; z-index: 1; }
@@ -75,14 +75,22 @@
 
 .caption {
   position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: 18px;
+  left: 50%;
+  bottom: 14px;
   z-index: 1;
+  width: max-content;
+  max-width: calc(100% - 32px);
   margin: 0;
+  padding: 4px 10px;
+  transform: translateX(-50%);
   text-align: center;
   font-size: 9px;
   letter-spacing: 0.14em;
+  color: var(--heading);
+  /* The painting now runs on below, so the credit sits on a soft cream plate */
+  background: rgba(243, 238, 230, 0.78);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 
 @media (max-width: 899px) {

@@ -1,5 +1,8 @@
 /**
- * One-off: builds the two committed hero images from the Wikimedia original.
+ * One-off: builds the committed hero images from the Wikimedia original:
+ * the full painting, the hands crop for the hero, and the continuation below
+ * the hands crop (same columns, same scale) that the featured gallery uses so
+ * the painting reads as one image running down the page.
  *
  *   curl -A "<descriptive user agent>" -o /some/scratch/adam.jpg \
  *     'https://upload.wikimedia.org/wikipedia/commons/5/5b/Michelangelo_-_Creation_of_Adam_%28cropped%29.jpg'
@@ -30,8 +33,15 @@ async function main() {
     .resize({ width: 2400 })
     .jpeg({ quality: 80, mozjpeg: true })
     .toFile('public/images/creation-of-adam-hands.jpg')
+  // Everything below the hands crop, scaled exactly like it (2400 px for `w` columns).
+  const below = height - (top + h)
+  await sharp(src)
+    .extract({ left, top: top + h, width: w, height: below })
+    .resize({ width: 2400 })
+    .jpeg({ quality: 78, mozjpeg: true })
+    .toFile('public/images/creation-of-adam-below.jpg')
 
-  console.log(`original ${width}x${height}; hands crop ${w}x${h} at ${left},${top}`)
+  console.log(`original ${width}x${height}; hands crop ${w}x${h} at ${left},${top}; below ${w}x${below}`)
 }
 
 main().catch((e) => {

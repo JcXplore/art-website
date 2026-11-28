@@ -20,34 +20,72 @@ test('hero buttons go to the gallery and to upload', async ({ page }) => {
   await expect(page).toHaveURL(/\/(upload|sign-in\?next=%2Fupload)$/)
 })
 
-test('sections appear in order and Featured shows 8 works from the seed data', async ({ page }) => {
+test('the featured gallery follows the hero, then the rest in order', async ({ page }) => {
   await page.goto('/')
   const h2s = await page.getByRole('heading', { level: 2 }).allInnerTexts()
-  const order = ['We are', 'Featured works', 'Meet the artists', 'For artists', 'Questions']
+  const order = ['Featured works', 'We are', 'Meet the artists', 'For artists', 'Questions']
   const idx = order.map((t) => h2s.findIndex((h) => h.replace(/\s+/g, ' ').trim().toLowerCase() === t.toLowerCase()))
   expect(idx.every((i) => i >= 0)).toBe(true)
   expect([...idx].sort((a, b) => a - b)).toEqual(idx)
 
-  const featured = page.getByRole('region', { name: 'Featured works', exact: true })
-  await expect(featured.getByRole('article')).toHaveCount(8)
+  // Each work is listed once for assistive tech; the looping copies are hidden.
+  const works = page.getByRole('list', { name: 'Featured works' }).getByRole('link')
+  await expect(works).toHaveCount(12)
   await expect(page.getByRole('link', { name: 'View gallery' })).toHaveAttribute('href', '/gallery')
 })
 
-test('carousel scrolls with its next/previous buttons and the keyboard', async ({ page }) => {
-  await page.setViewportSize({ width: 1024, height: 800 })
+test('the featured row drifts, pauses, drags without opening a card, and opens one on click', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/')
-  const track = page.getByRole('region', { name: 'Featured works (scrollable)' })
-  await track.scrollIntoViewIfNeeded()
-  const left = () => track.evaluate((el) => el.scrollLeft)
-  expect(await left()).toBe(0)
-  await page.getByRole('button', { name: 'Next works' }).click()
-  await expect.poll(left).toBeGreaterThan(0)
-  await page.getByRole('button', { name: 'Previous works' }).click()
-  await expect.poll(left).toBe(0)
+  const section = page.locator('section[aria-labelledby="featured-title"]')
+  await section.scrollIntoViewIfNeeded()
+  const strip = section.locator('[class*="strip"]')
+  const offset = () => strip.evaluate((el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).m41)
 
-  await track.focus()
-  await page.keyboard.press('ArrowRight')
-  await expect.poll(left).toBeGreaterThan(0)
+  // Drifts leftwards on its own.
+  const a = await offset()
+  await page.waitForTimeout(800)
+  expect(await offset()).toBeLessThan(a)
+
+  // Pause stops it (after easing to a halt).
+  await page.getByRole('button', { name: 'Pause the moving gallery' }).click()
+  await page.mouse.move(5, 5) // keep the pointer off the row
+  await page.waitForTimeout(1500)
+  const held = await offset()
+  await page.waitForTimeout(500)
+  expect(Math.abs((await offset()) - held)).toBeLessThan(1)
+
+  // Dragging moves the row and does not open the card under the pointer.
+  const box = (await section.locator('[class*="viewport"]').boundingBox())!
+  const y = box.y + box.height / 3
+  await page.mouse.move(box.x + 700, y)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 500, y, { steps: 8 })
+  await page.mouse.move(box.x + 400, y, { steps: 8 })
+  await page.mouse.up()
+  await page.waitForTimeout(300)
+  await expect(page).toHaveURL(/\/$/)
+  expect(Math.abs((await offset()) - held)).toBeGreaterThan(100)
+
+  // A plain click opens the work.
+  const first = page.getByRole('list', { name: 'Featured works' }).getByRole('link').first()
+  const href = await first.getAttribute('href')
+  await first.focus() // brings it into view
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(new RegExp(`${href}$`))
+})
+
+test('with reduced motion the row stays still and offers no Pause', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  const section = page.locator('section[aria-labelledby="featured-title"]')
+  await section.scrollIntoViewIfNeeded()
+  const strip = section.locator('[class*="strip"]')
+  const offset = () => strip.evaluate((el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).m41)
+  const a = await offset()
+  await page.waitForTimeout(800)
+  expect(await offset()).toBe(a)
+  await expect(page.getByRole('button', { name: /moving gallery/ })).toHaveCount(0)
 })
 
 test('meet the artists links to six profiles', async ({ page }) => {

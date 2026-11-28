@@ -11,7 +11,8 @@
     "test:db": "supabase test db",
     "e2e": "playwright test --trace off",
     "typecheck": "tsc --noEmit",
-    "seed:artworks": "tsx --conditions=react-server scripts/seed-artworks.ts"
+    "seed:artworks": "tsx --conditions=react-server scripts/seed-artworks.ts",
+    "seed:public-domain": "npx tsx --conditions=react-server scripts/seed-public-domain.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

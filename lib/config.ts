@@ -9,7 +9,7 @@ export const siteConfig = {
   artistStorageLimitBytes: 157286400,
   previewLongSide: 1600,
   thumbLongSide: 480,
-  featuredCount: 8,
+  featuredCount: 12,
   featuredArtistsCount: 6,
   featuredWindowDays: 7,
   galleryPageSize: 24,
