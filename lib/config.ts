@@ -17,6 +17,8 @@ export const siteConfig = {
   maxStyles: 3,
   contactEmail: 'hello@example.com',
   social: { instagram: 'https://instagram.com/', whatsapp: 'https://wa.me/' },
+  /** Background music for the header's sound toggle; the toggle is hidden while this is null. */
+  music: null as null | { src: string; title: string; credit: string },
 } as const
 
 /** Pixel cap passed to every sharp() input as `limitInputPixels`. */

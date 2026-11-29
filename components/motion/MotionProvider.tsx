@@ -10,7 +10,7 @@ import 'lenis/dist/lenis.css'
  * Smooth scrolling and scroll-linked motion for the content it wraps. Opt in
  * with data attributes:
  *   data-reveal   fade up 24px over 1.1s once in view (see <Reveal>)
- *   data-settle   letter-spacing settles in on load
+ *   data-settle   fades and rises gently into place on load
  * Nothing runs under prefers-reduced-motion. Initial states are set here, in
  * JS, so content stays visible if scripts never run.
  */
@@ -38,7 +38,9 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
         })
       }
       for (const el of gsap.utils.toArray<HTMLElement>('[data-settle]')) {
-        gsap.from(el, { letterSpacing: '0.08em', duration: 2.2, ease: 'power3.out' })
+        // Transform + opacity only: animating letter-spacing on display type re-lays out
+        // the text every frame (and briefly wrapped the hero title on small phones).
+        gsap.from(el, { opacity: 0, y: 16, duration: 1.2, ease: 'expo.out' })
       }
     }, root.current ?? undefined)
 

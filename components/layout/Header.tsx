@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { siteConfig } from '@/lib/config'
 import { CartLink } from './CartLink'
+import { SoundToggle } from './SoundToggle'
 import { MobileMenu } from './MobileMenu'
 import styles from './Header.module.css'
 
@@ -36,7 +37,7 @@ export function Header({
   function closeMenu(returnFocus = true) {
     setMenu('closing')
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    closeTimer.current = window.setTimeout(() => setMenu('closed'), reduced ? 0 : 260)
+    closeTimer.current = window.setTimeout(() => setMenu('closed'), reduced ? 0 : 200)
     if (returnFocus) trigger.current?.focus()
   }
 
@@ -61,6 +62,7 @@ export function Header({
         <Link href="/artists" className={`label ${styles.link} ${styles.wide}`}>
           Artists
         </Link>
+        {siteConfig.music && <SoundToggle src={siteConfig.music.src} />}
       </nav>
       <Link href="/" className={styles.name}>
         {siteConfig.name}
