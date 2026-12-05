@@ -80,6 +80,15 @@ export function Footer() {
         <Link href="/terms" className={styles.link}>
           Terms of use
         </Link>
+        {siteConfig.music && (
+          <span className={styles.credit}>
+            Music: {siteConfig.music.credit} (
+            <a href={siteConfig.music.licenseUrl} className={styles.link} target="_blank" rel="noopener noreferrer">
+              licence
+            </a>
+            )
+          </span>
+        )}
       </div>
     </footer>
   )
